@@ -179,7 +179,7 @@ Item {
   property real generalCutoff: 0
   property real aiCutoff: 0
   function savePreferences() {
-    preferences.setText(JSON.stringify({autoHide:skullAuto, cleared:generalCutoff, aiCleared:aiCutoff}))
+    preferences.setText(JSON.stringify({autoHide:skullAuto, cleared:generalCutoff, aiCleared:aiCutoff, lastWallpaper:lastWallpaper}))
   }
   FileView {
     id: preferences
@@ -192,6 +192,8 @@ Item {
         root.skullAuto = saved.autoHide !== false
         root.generalCutoff = Number(saved.cleared) || 0
         root.aiCutoff = Number(saved.aiCleared) || 0
+        if (typeof saved.lastWallpaper === "string" && saved.lastWallpaper.startsWith("/"))
+          root.lastWallpaper = saved.lastWallpaper
       } catch (err) {}
     }
   }
@@ -207,7 +209,7 @@ Item {
   }
   readonly property var assistantFeed: aiFeed
   AssistantFeed { id: aiFeed; bar: root }
-  property string wallpaperFolder: ""
+  property string lastWallpaper: ""
   property string wallpaperMessage: ""
   readonly property bool applyingPaper: setPaper.running
   function applyWallpaper(path) {
@@ -220,7 +222,10 @@ Item {
     id: setPaper
     onExited: code => {
       root.wallpaperMessage = code === 0 ? "Wallpaper applied" : "Could not apply wallpaper"
-      if (code !== 0) Util.execArgv(["omarchy-notification-send", "Wallpaper", root.wallpaperMessage])
+      if (code === 0) {
+        root.lastWallpaper = setPaper.command[1]
+        root.savePreferences()
+      } else Util.execArgv(["omarchy-notification-send", "Wallpaper", root.wallpaperMessage])
     }
   }
 

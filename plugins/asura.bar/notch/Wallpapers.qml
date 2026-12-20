@@ -1,7 +1,6 @@
 import QtQuick
-import QtQuick.Effects
-import Qt.labs.folderlistmodel
 import Quickshell.Widgets
+import Quickshell.Io
 import qs.Commons
 
 Item {
@@ -9,75 +8,105 @@ Item {
   required property var bar
   required property var island
   focus: true
-  function selectIndex(n) {
-    if (!grid.count) return
-    const idx=Math.max(0,Math.min(grid.count-1,n))
-    grid.currentIndex=idx
-    grid.positionViewAtIndex(idx,GridView.Contain)
-    const file=String(files.get(idx,"filePath") || "")
-    if (files.isFolder(idx)) selection=""
-    else choose(file)
+  readonly property string collection: bar.stateHome + "/omarchy/current/theme/backgrounds"
+  readonly property string custom: bar.omarchyConfigDir + "/backgrounds"
+  property string path: ""
+  property var items: []
+  property string folderError: ""
+  readonly property string displayPath: path === collection ? "Theme wallpapers" : path === custom ? "My wallpapers" :
+    (path === bar.home || path.startsWith(bar.home+"/") ? "~"+path.slice(bar.home.length) : path)
+  readonly property int count: items.length
+  property int currentIndex: 0
+  readonly property bool isFolder: !!items[currentIndex] && items[currentIndex][1]
+  readonly property string filename: items[currentIndex] ? items[currentIndex][0] : ""
+  readonly property string selection: filename ? absolute(filename) : ""
+  function absolute(name) { return (path === "/" ? "" : path) + "/" + name }
+  readonly property bool available: !!selection && !scan.running && !bar.applyingPaper &&
+    (isFolder || preview.status === Image.Ready)
+  // A small fixed set of delegates keeps large collections inexpensive.
+  property int cursor: 0
+  property real position: 0
+  function wrap(n, size) { return ((n % size) + size) % size }
+  function parentOf(s) { return s.slice(0,s.lastIndexOf("/")) || "/" }
+  function selectIndex(index) {
+    if (!count || bar.applyingPaper) return
+    const next = Math.max(0,Math.min(count-1,index))
+    let delta = next-currentIndex
+    if (count >= 5 && Math.abs(delta)>count/2) delta -= Math.sign(delta)*count
+    currentIndex = next
+    cursor += delta
+    slide.stop()
+    if (Math.abs(cursor-position)>3) position = cursor
+    else { slide.to = cursor; slide.start() }
+    bar.wallpaperMessage = ""
+    folderError = ""
+  }
+  function move(by) {
+    if (count) selectIndex(count >= 5 ? wrap(currentIndex+by,count) : currentIndex+by)
+  }
+  function accept() {
+    if (!available) return
+    if (isFolder) visit(selection)
+    else bar.applyWallpaper(selection)
+  }
+  function visit(dir) {
+    if (dir && !dir.startsWith("/") || scan.running || bar.applyingPaper) return
+    folderError = ""
+    bar.wallpaperMessage = ""
+    const helper = decodeURIComponent(Qt.resolvedUrl("wallpapers.py").toString().slice(7))
+    scan.command = ["/usr/bin/python3", "-IB", helper, dir, bar.lastWallpaper || "", bar.stateHome]
+    scan.running = true
+  }
+  function loadListing(data) {
+    if (data.error || !Array.isArray(data.items)) { folderError="Folder unavailable"; return }
+    slide.stop()
+    items = []
+    path = data.folder
+    position = cursor = currentIndex = data.selected
+    items = data.items
+  }
+  Process {
+    id: scan
+    stdout: StdioCollector {
+      onStreamFinished: {
+        try { gallery.loadListing(JSON.parse(text)) }
+        catch (err) { gallery.folderError = "Could not load wallpapers" }
+      }
+    }
+  }
+  Component.onCompleted: {
+    visit("")
+    Qt.callLater(() => gallery.forceActiveFocus())
+  }
+  NumberAnimation {
+    id: slide; target: gallery; property: "position"
+    duration: Style.duration(235); easing.type: Easing.OutCubic
   }
   Keys.onPressed: event => {
-    const i=Math.max(0,grid.currentIndex)
     switch (event.key) {
-      case Qt.Key_Left: selectIndex(i-1); break
-      case Qt.Key_Right: selectIndex(i+1); break
-      case Qt.Key_Up: selectIndex(i-3); break
-      case Qt.Key_Down: selectIndex(i+3); break
+      case Qt.Key_Left: case Qt.Key_Up: move(-1); break
+      case Qt.Key_Right: case Qt.Key_Down: move(1); break
       case Qt.Key_Home: selectIndex(0); break
-      case Qt.Key_End: selectIndex(grid.count-1); break
-      case Qt.Key_PageUp: selectIndex(i-12); break
-      case Qt.Key_PageDown: selectIndex(i+12); break
-      case Qt.Key_Backspace: visit(path.slice(0,path.lastIndexOf("/"))||"/"); break
+      case Qt.Key_End: selectIndex(count-1); break
+      case Qt.Key_PageUp: selectIndex(currentIndex-5); break
+      case Qt.Key_PageDown: selectIndex(currentIndex+5); break
+      case Qt.Key_Backspace: visit(parentOf(path)); break
       case Qt.Key_Escape: island.tab=0; break
-      case Qt.Key_Return:
-      case Qt.Key_Enter:
-        if (!grid.count || event.isAutoRepeat) break
-        if (files.isFolder(i)) visit(String(files.get(i,"filePath")))
-        else if (selection && preview.status===Image.Ready) bar.applyWallpaper(selection)
-        else selectIndex(i)
-        break
+      case Qt.Key_Return: case Qt.Key_Enter: if (!event.isAutoRepeat) accept(); break
       default: event.accepted=false; return
     }
     event.accepted=true
   }
-  readonly property string collection: bar.stateHome + "/omarchy/current/theme/backgrounds"
-  readonly property string custom: bar.omarchyConfigDir + "/backgrounds"
-  readonly property string path: bar.wallpaperFolder || collection
-  Component.onCompleted: { if (!bar.applyingPaper) bar.wallpaperMessage=""; Qt.callLater(()=>gallery.forceActiveFocus()) }
-  property string selection: ""
-  readonly property string displayPath: path === collection ? "Theme wallpapers" : path === custom ? "My wallpapers" :
-     (path === bar.home || path.startsWith(bar.home+"/") ? "~"+path.slice(bar.home.length) : path)
-  function visit(path) {
-    if (!path || path.charAt(0) !== "/") return
-    selection = ""
-    bar.wallpaperFolder=path
-    if (!bar.applyingPaper) bar.wallpaperMessage=""
-    grid.positionViewAtBeginning()
+  Image {
+    id: preview; visible: false; asynchronous: true; autoTransform: true
+    sourceSize: Qt.size(680,432)
+    source: gallery.selection && !gallery.isFolder ? Util.fileUrl(gallery.selection) : ""
   }
-  function choose(file) {
-    if (bar.applyingPaper) return
-    bar.wallpaperMessage=""
-    selection=file
-  }
-  FolderListModel {
-    id: files
-    folder: Util.fileUrl(gallery.path)
-    nameFilters: ["*.png","*.jpg","*.jpeg","*.webp","*.bmp","*.avif"]
-    caseSensitive: false
-    sortCaseSensitive: false
-    showDirs: true; showDirsFirst: true
-    showHidden: false; showOnlyReadable: true
-    showDotAndDotDot: false
-    sortField: FolderListModel.Name
-  }
-  readonly property bool validFolder: decodeURIComponent(files.folder.toString().slice(7)).replace(/\/$/, "") === gallery.path.replace(/\/$/, "")
   Rectangle {
-    x: 0; y: 6; width: 838; height: parent.height-12; radius: 25; color: "#1e1e20"
-    IslandText { x: 17; y: 16; text: "Wallpapers"; font.bold: true; font.pixelSize: 20 }
+    x: 0; y: 6; width: parent.width; height: 49; radius: 20; color: "#202022"
+    IslandText { x: 16; anchors.verticalCenter: parent.verticalCenter; text: "Wallpapers"; font.bold: true; font.pixelSize: 19 }
     Row {
-      anchors.right: parent.right; anchors.rightMargin: 13; y: 10; spacing: 6
+      anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; spacing: 6
       Repeater {
         model: [
           {title:"Collection", icon:"󰋩", path:gallery.collection},
@@ -89,137 +118,148 @@ Item {
         Action {
           required property var modelData
           title: modelData.title; glyph: modelData.icon
-          selected: gallery.path===modelData.path
+          border.width: gallery.path===modelData.path ? 1.4 : 0
+          border.color: "#e99a7c"
           onInvoked: gallery.visit(modelData.path)
         }
       }
     }
-    Rectangle {
-      x: 12; y: 54; width: 518; height: parent.height-67; radius: 21; color: "#151517"
-      Action {
-        x: 9; y: 8; title: "Up"; glyph: "󰁝"; height: 28; enabled: gallery.path!=="/"
-        onInvoked: gallery.visit(gallery.path.slice(0,gallery.path.lastIndexOf("/")) || "/")
-      }
-      IslandText { x: 87; y: 13; width: 403; text: gallery.displayPath; font.pixelSize: 13; color: "#cfc1b6"; horizontalAlignment: Text.AlignLeft; elide: Text.ElideLeft }
-      GridView {
-        id: grid
-        x: 8; y: 44; width: 498; height: parent.height-52; clip: true
-        keyNavigationEnabled: false
-        onCountChanged: { if (count && currentIndex<0) currentIndex=0 }
-        cellWidth: 166; cellHeight: 113; cacheBuffer: 115
-        boundsBehavior: Flickable.StopAtBounds
-        WheelHandler {
-          target: null
-          acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-          onWheel: event => {
-            const dy=event.pixelDelta.y || event.angleDelta.y*.75
-            grid.contentY=Math.max(grid.originY,Math.min(grid.originY+grid.contentHeight-grid.height,grid.contentY-dy))
-            event.accepted=true
-          }
-        }
-        model: gallery.validFolder ? files : null
-        delegate: Item {
-          id: tile
-          required property int index
-          required property string filePath
-          required property string fileName
-          required property bool fileIsDir
-          width: grid.cellWidth; height: grid.cellHeight
-          readonly property bool selected: tile.index===grid.currentIndex
-          Rectangle {
-            x: 2; y: 2; width: 162; height: 109; radius: 12
-            color: tile.selected ? "#ed9676" : hover.hovered ? "#9a6d5f" : "#2a292a"
-            ClippingRectangle {
-              anchors.fill: parent; anchors.margins: 2; radius: 10; color: "#252527"
-              Image {
-                anchors.fill: parent
-                visible: !tile.fileIsDir
-                source: tile.fileIsDir ? "" : Util.fileUrl(tile.filePath)
-                sourceSize: Qt.size(340,224)
-                asynchronous: true; autoTransform: true; fillMode: Image.PreserveAspectCrop
-              }
-              IslandText {
-                anchors.centerIn: parent; anchors.verticalCenterOffset: -9
-                visible: tile.fileIsDir; font.family: Style.font.family; font.pixelSize: 37
-                text: "󰉋"; color: "#df9879"
-              }
-              Rectangle {
-                anchors.bottom: parent.bottom; width: parent.width; height: 26
-                color: "#ca151517"
-                IslandText { anchors.centerIn: parent; width: parent.width-12; font.pixelSize: 12; text: tile.fileName }
-              }
-            }
-          }
-          HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
-          TapHandler { onTapped: tile.fileIsDir ? gallery.visit(tile.filePath) : gallery.selectIndex(tile.index) }
-        }
-      }
-      MouseArea {
-        id: track
-        x: parent.width-15; y: 44; width: 15; height: grid.height
-        enabled: grid.contentHeight>grid.height
-        hoverEnabled: true
-        preventStealing: true
-        cursorShape: Qt.PointingHandCursor
-        property real grab: 0
-        readonly property real travel: Math.max(1,height-thumb.height)
-        readonly property real overflow: Math.max(1,grid.contentHeight-grid.height)
-        function scroll(y) { grid.contentY=grid.originY + Math.max(0,Math.min(1,(y-grab)/travel))*overflow }
-        onPressed: mouse => {
-          grab=mouse.y>=thumb.y && mouse.y<=thumb.y+thumb.height ? mouse.y-thumb.y : thumb.height/2
-          scroll(mouse.y)
-        }
-        onPositionChanged: mouse => { if(pressed) scroll(mouse.y) }
-        onWheel: event => {
-          grid.contentY=grid.originY+Math.max(0,Math.min(overflow,grid.contentY-grid.originY-(event.pixelDelta.y || event.angleDelta.y*.75)))
-          event.accepted=true
-        }
-        Rectangle { anchors.horizontalCenter: parent.horizontalCenter; height: parent.height; width: 4; radius: 2; color: "#332b2b" }
-        Rectangle {
-          id: thumb
-          visible: track.enabled
-          y: track.travel*(grid.contentY-grid.originY)/track.overflow
-          anchors.horizontalCenter: parent.horizontalCenter
-          width: track.containsMouse || track.pressed ? 8 : 5
-          radius: 4; height: Math.max(24,grid.visibleArea.heightRatio*track.height)
-          color: track.containsMouse || track.pressed ? "#ffb595" : "#de8768"
-        }
-      }
-      IslandText {
-        anchors.centerIn: parent; anchors.verticalCenterOffset: 18; visible: files.count===0 || !gallery.validFolder
-        text: files.status===FolderListModel.Loading ? "Loading…" : "No pictures or folders here. Try Up or Browse."
-        font.pixelSize: 13; color: "#b6aca4"
+  }
+  Action {
+    x: 16; y: 62; title: "Up"; glyph: "󰁝"; height: 27
+    enabled: gallery.path!=="/"
+    onInvoked: gallery.visit(gallery.parentOf(gallery.path))
+  }
+  IslandText {
+    x: 101; y: 67; width: parent.width-120; text: gallery.displayPath
+    font.pixelSize: 13; color: "#cfc1b6"; horizontalAlignment: Text.AlignLeft; elide: Text.ElideLeft
+  }
+  Item {
+    id: deck
+    y: 91; width: parent.width; height: 201; clip: true
+    WheelHandler {
+      target: null
+      acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+      property real accumulated: 0
+      onWheel: event => {
+        const p=event.pixelDelta, a=event.angleDelta
+        const delta = p.x || p.y ? (Math.abs(p.x)>Math.abs(p.y) ? p.x : p.y)*2 : Math.abs(a.x)>Math.abs(a.y) ? a.x : a.y
+        if (delta*accumulated<0) accumulated=0
+        accumulated+=delta
+        if (Math.abs(accumulated)>=100) { gallery.move(-Math.sign(accumulated)); accumulated=0 }
+        event.accepted=true
       }
     }
-    Rectangle {
-      x: 540; y: 54; width: 285; height: parent.height-67; radius: 21; color: "#151517"
-      ClippingRectangle {
-        x: 9; y: 9; width: 267; height: parent.height-128; radius: 17; color: "#292829"
-        Image {
-          id: softCover
-          anchors.fill: parent; visible: false; source: preview.source
-          sourceSize: Qt.size(220,280); autoTransform: true
-          fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: false
-        }
-        MultiEffect {
-          anchors.fill: parent; source: softCover; blurEnabled: true; blur: 1; blurMax: 42
-          autoPaddingEnabled: false; opacity: .47
-        }
-        Image {
-          id: preview
-          anchors.fill: parent; sourceSize: Qt.size(620,390); fillMode: Image.PreserveAspectFit
-          asynchronous: true; autoTransform: true; cache: false
-          source: Util.fileUrl(gallery.selection || gallery.bar.stateHome+"/omarchy/current/background")
-        }
-        IslandText { anchors.centerIn: parent; visible: preview.status===Image.Error; text: "Preview unavailable" }
+    DragHandler {
+      target: null
+      property int steps: 0
+      onActiveChanged: steps=0
+      onActiveTranslationChanged: {
+        if (!active) return
+        const next = Math.round(activeTranslation.x/90)
+        if (next!==steps) { gallery.move(steps-next); steps=next }
       }
-      IslandText { x: 15; y: parent.height-104; width: 255; font.bold: true; text: gallery.selection ? gallery.selection.split("/").pop() : "Current wallpaper" }
-      IslandText { x: 15; y: parent.height-81; width: 255; font.pixelSize: 12; color: "#c4afa3"; text: gallery.bar.wallpaperMessage || (gallery.selection ? "Preview" : "Arrows to browse  ·  Enter to select") }
-      Action {
-        x: 12; y: parent.height-47; width: 261; selected: true; title: "Set wallpaper"; glyph: "󰄬"
-        enabled: gallery.selection!=="" && !gallery.bar.applyingPaper && preview.status===Image.Ready
-        onInvoked: gallery.bar.applyWallpaper(gallery.selection)
+    }
+    Repeater {
+      model: gallery.count ? 7 : 0
+      delegate: Item {
+        id: card
+        required property int index
+        // Recycle a card only when it has moved beyond both visible neighbours.
+        readonly property int first: Math.round(gallery.position)-3
+        readonly property int logical: first + gallery.wrap(index-first,7)
+        readonly property int fileIndex: gallery.count>=5 ? gallery.wrap(logical,gallery.count) : logical
+        readonly property real offset: logical-gallery.position
+        readonly property real distance: Math.abs(offset)
+        readonly property bool valid: fileIndex>=0 && fileIndex<gallery.count && distance<3
+        readonly property bool directory: valid && gallery.items[fileIndex][1]
+        readonly property string file: valid ? gallery.absolute(gallery.items[fileIndex][0]) : ""
+        readonly property real near: Math.max(0,1-distance)
+        readonly property real far: Math.max(0,distance-1)
+        visible: valid
+        z: 4-distance
+        width: 198 + 68*near - 56*far
+        height: width*.635
+        x: (deck.width-width)/2 + Math.sign(offset)*(181*Math.min(1,distance)+150*far)
+        y: (deck.height-height)/2
+        opacity: Math.min(1,3-distance)
+        Rectangle {
+          anchors.fill: parent; radius: 15; color: card.near>.6 || over.hovered ? "#ed9a7c" : "#494145"
+          ClippingRectangle {
+            anchors.fill: parent; anchors.margins: 1+1.4*card.near; radius: 13
+            color: "#282628"
+            Image {
+              id: picture
+              anchors.fill: parent
+              source: card.file && !card.directory ? Util.fileUrl(card.file) : ""
+              sourceSize: Qt.size(680,432)
+              asynchronous: true; autoTransform: true
+              fillMode: Image.PreserveAspectCrop
+            }
+            IslandText {
+              visible: card.directory || picture.status===Image.Error
+              anchors.centerIn: parent; font.family: Style.font.family; font.pixelSize: 35
+              text: card.directory ? "󰉋" : "󰋩"; color: "#efa181"
+            }
+            Rectangle {
+              anchors.fill: parent; color: "#0d0b10"
+              opacity: over.hovered ? 0 : Math.min(.36,card.distance*.15)
+            }
+          }
+        }
+        Accessible.role: Accessible.Button
+        Accessible.name: file.slice(file.lastIndexOf("/")+1)
+        function choose() {
+          if (fileIndex!==gallery.currentIndex) gallery.selectIndex(fileIndex)
+          else if (directory) gallery.accept()
+        }
+        Accessible.onPressAction: choose()
+        HoverHandler { id: over; cursorShape: Qt.PointingHandCursor }
+        TapHandler { onTapped: card.choose() }
       }
+    }
+    IslandText {
+      anchors.centerIn: parent
+      visible: gallery.count===0
+      text: scan.running ? "Loading…" : "No pictures or folders here. Try Up or Browse."
+      color: "#bfafa4"
+    }
+  }
+  Rectangle {
+    x: 0; y: 297; width: parent.width; height: 59; radius: 20; color: "#202022"
+    IslandText {
+      x: 17; y: 10; width: 322; horizontalAlignment: Text.AlignLeft
+      font.pixelSize: 14; font.bold: true; text: gallery.filename || "Wallpapers"
+    }
+    IslandText {
+      x: 17; y: 32; width: 322; horizontalAlignment: Text.AlignLeft
+      font.pixelSize: 12; color: "#bcaea5"
+      text: gallery.folderError || gallery.bar.wallpaperMessage || (preview.status===Image.Error ?
+        "Preview unavailable" : "Arrows to browse  ·  Enter to select")
+    }
+    Row {
+      anchors.centerIn: parent
+      Repeater {
+        model: Math.min(5, gallery.count)
+        delegate: Item {
+          required property int index
+          readonly property int offset: gallery.count>=5 ? index-2 : index-gallery.currentIndex
+          width: 16; height: 32
+          Rectangle {
+            anchors.centerIn: parent
+            width: parent.offset===0 ? 9 : 6; height: width; radius: width/2
+            color: parent.offset===0 || dotHover.hovered ? "#ee997a" : "#695b58"
+          }
+          HoverHandler { id: dotHover; cursorShape: Qt.PointingHandCursor }
+          TapHandler { onTapped: gallery.move(parent.offset) }
+        }
+      }
+    }
+    Action {
+      anchors.right: parent.right; anchors.rightMargin: 15; anchors.verticalCenter: parent.verticalCenter
+      selected: true; title: gallery.isFolder ? "Open folder" : "Set wallpaper"; glyph: gallery.isFolder ? "󰉋" : "󰄬"
+      enabled: gallery.available
+      onInvoked: gallery.accept()
     }
   }
 }

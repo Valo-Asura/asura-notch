@@ -17,7 +17,7 @@ Item {
   property bool opened: false
   property int tab: 0
   readonly property bool browsing: opened && tab===1
-  readonly property int designHeight: tab===1 ? Math.max(372,Math.min(666,Math.floor((panel.screen.height-65)*926/span))) : 372
+  readonly property int designHeight: 372
   readonly property bool safe: supported && panel.visible && !panel.underFullscreen &&
     !bar.barHidden && !bar.sessionLocked && !bar.controlCenterOpen && !panel.dragActive &&
     !bar.consoleShown && !bar.barDragSource
@@ -30,8 +30,7 @@ Item {
   readonly property int bodyHeight: Math.round(span * designHeight / 926)
   readonly property int lip: bar.contourLip
   readonly property real shoulder: Style.space(39)
-  property real targetHeight: bodyHeight + lip
-  Behavior on targetHeight { enabled: host.opened && host.phase===1; NumberAnimation { duration: Style.duration(220); easing.type: Easing.OutCubic } }
+  readonly property real targetHeight: bodyHeight + lip
   property real phase: 0
   readonly property real currentSpan: restSpan + (span - restSpan) * phase
 
@@ -137,7 +136,7 @@ Item {
         Loader {
           active: host.opened || host.phase > 0
           anchors.horizontalCenter: parent.horizontalCenter
-          y: host.tab===1 ? 0 : (parent.height - height*scale)/2
+          y: (parent.height - height*scale)/2
           transformOrigin: Item.Top
           scale: host.span / 926 * (.96 + .04 * host.phase)
           sourceComponent: Dashboard { island: host }
