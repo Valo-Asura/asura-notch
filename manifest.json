@@ -9,7 +9,7 @@
     "bar"
   ],
   "entryPoints": {
-    "bar": "plugins/asura.bar/notch/DashboardBar.qml"
+    "bar": "plugins/asura.bar/notch/AsuraBar.qml"
   },
   "omarchy": {
     "clonedFrom": "omarchy.bar"

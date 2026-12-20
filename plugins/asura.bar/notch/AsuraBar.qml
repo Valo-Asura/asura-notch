@@ -176,7 +176,7 @@ Item {
   }
   Timer { id: nextMinute; interval: 60000; onTriggered: bootTime.reload() }
   // Expose only the count and timestamp while the assistant tab is closed.
-  property bool skullAuto: true
+  property bool skullAuto: false
   property real generalCutoff: 0
   property real aiCutoff: 0
   function savePreferences() {
@@ -190,7 +190,7 @@ Item {
     onLoaded: {
       try {
         const saved = JSON.parse(text())
-        root.skullAuto = saved.autoHide !== false
+        root.skullAuto = saved.autoHide === true
         root.generalCutoff = Number(saved.cleared) || 0
         root.aiCutoff = Number(saved.aiCleared) || 0
         if (typeof saved.lastWallpaper === "string" && saved.lastWallpaper.startsWith("/"))
@@ -2114,7 +2114,7 @@ Item {
 
   component BarPanel: PanelWindow {
     id: barWindow
-    EdgeHide { id: edgeHide; win: barWindow; bar: root }
+    EdgeVisibility { id: edgeHide; win: barWindow; bar: root }
     // Keep a single binding for each margin. Disabling auto-hide must always
     // return to zero even if the saved preference arrives mid-animation.
     readonly property int edgeOffset: root.barHidden ? -surfaceThickness :
