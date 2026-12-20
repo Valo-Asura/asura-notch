@@ -8,6 +8,31 @@ Hover over the clock to expand the notch into a dashboard. Check your music, cal
 
 ![Dashboard with music, calendar and the vertical ASURA, असुर and 阿修羅 artwork](screenshots/dashboard.png)
 
+## Install on Omarchy
+
+Developed on Omarchy 4.6 with Hyprland, Quickshell and Python 3. You need an Omarchy build with `omarchy plugin add` and support for the **bar** plugin kind. This replaces the active bar while enabled. It uses your existing layout.
+
+1. Keep a terminal open. Back up `~/.config/omarchy/shell.json` if present. Review the code before enabling it, since Omarchy runs plugins inside the shell.
+2. Use the **top** bar position for the notch. If you have a separate auto-hide widget, disable it first. Keep the Omarchy menu and clock in the layout for the crown and hover target.
+3. Install and enable the plugin.
+
+```bash
+omarchy plugin add https://github.com/Valo-Asura/asura-notch.git --enable
+```
+
+If you need to reposition the bar, run `omarchy bar position top`. For the transparent gaps in the screenshots use `omarchy bar background none`. Check the result with `omarchy-shell asura.bar status`.
+
+The installer discovers one bar named `asura.bar`. The bundled workspace component styles the stock workspace slot. The stock power widget works as is. There is no need to copy widget directories or replace your shell configuration. The optional AI helper requires separate setup below.
+
+**Already using the manual beta?** The installer refuses to overwrite an existing `asura.bar`. Back up your manual copy, switch to the built-in bar with `omarchy plugin disable asura.bar`, then move the old `asura.bar` folder outside the plugins directory. Keep any separate workspace and power plugins your layout still references. Run `omarchy-shell shell rescanPlugins` and use the install command above.
+
+### Updates and rollback
+
+- Update a Git installation with `omarchy plugin update asura.bar`.
+- Switch back to the built-in bar with `omarchy plugin disable asura.bar`. Re-enable with `omarchy plugin enable asura.bar`.
+- Remove the Git checkout with `omarchy plugin remove asura.bar`. Save any local edits first. If you changed the bar position or background, restore those settings separately.
+- For development, run `omarchy plugin validate .` and `python3 -IB -m unittest discover -s tests` from the repository root.
+
 ## Controls
 
 | Control | Action |
@@ -16,10 +41,12 @@ Hover over the clock to expand the notch into a dashboard. Check your music, cal
 | Right-click or middle-click the skull | Open the Omarchy menu or launch a terminal. |
 | Touch the top edge with the pointer | Reveal the hidden bar. Empty workspaces keep the bar visible. |
 | Flame, landscape, monitor and butterfly | Open the dashboard, wallpaper browser, system monitor and AI inbox. |
-| Arrow keys, Home, End, Page Up and Page Down | Move through the wallpaper grid. Scroll with the wheel or drag the thumb. |
+| Arrow keys, Home, End, Page Up and Page Down | Browse the carousel. You can also use the wheel, swipe, drag the cards or click a side preview. |
 | Enter, Backspace and Escape | Open a folder or apply the preview, go up a folder, or return to the dashboard. |
 | Trash button in Notifications | Dismiss live notifications and hide older items in this view. |
 | Clear all in AI Assistant | Clear the AI view and its unread indicator. |
+
+The carousel opens at your current background on first use. Applying a wallpaper saves its path locally in `~/.local/state/omarchy/asura-notch.json`. Browsing or a failed change leaves the last successful selection intact. If the directory disappears, the picker falls back to the theme collection. The picker reads one directory at a time and supports PNG, JPEG, WebP, BMP and AVIF where Qt has a decoder.
 
 The two views keep separate timestamps. Omarchy retains its own notification history. The notch briefly shows **Needs you** or **Finished** for recognized alerts and respects Do Not Disturb. It cannot approve actions.
 
@@ -27,60 +54,22 @@ The two views keep separate timestamps. Omarchy retains its own notification his
 
 These screenshots use sample wallpapers and simulated data.
 
-![Taller wallpaper browser with a three-column grid and a large preview](screenshots/wallpapers.png)
+![Compact wallpaper carousel with five overlapping previews](screenshots/wallpapers.png)
 
 ![System monitor and btop shortcut](screenshots/system.png)
 
 ![AI Assistant with sample permission and completion alerts](screenshots/assistant.png)
 
-## Try it on Omarchy
+## Optional extras
 
-Developed on Omarchy 4.6 with Hyprland and Quickshell. The plugins use Omarchy's built-in widgets, notification service and wallpaper commands. Use Python 3 for the system metrics and alert bridge. Install btop for the monitor shortcut and Nerd Font symbols, Noto Sans Devanagari and Noto Sans CJK JP for the icons and lettering.
-
-1. Back up `~/.config/omarchy/shell.json` and `~/.config/omarchy/plugins/` somewhere outside the plugins directory. Keep a terminal open for recovery.
-2. From a clone of this repository, validate and copy the three plugin folders. This example stops if any destination already exists.
-
-```bash
-(
-  set -eu
-  dest="$HOME/.config/omarchy/plugins"
-  mkdir -p "$dest"
-  for plugin in plugins/asura.*; do
-    omarchy plugin validate "$plugin"
-    test ! -e "$dest/${plugin##*/}" && test ! -L "$dest/${plugin##*/}" || exit 1
-  done
-  cp -R plugins/asura.* "$dest/"
-)
-```
-
-3. Merge this example into the **bar** section of `~/.config/omarchy/shell.json`. Keep other top-level settings and any extra widgets you need. The menu slot supplies the skull. Remove the standalone auto-hide widget from the layout to avoid running two controllers.
-
-```json
-{
-  "bar": {
-    "id": "asura.bar",
-    "position": "top",
-    "background": "none",
-    "layout": {
-      "left": [{"id": "omarchy.menu"}, {"id": "asura.workspaces"}],
-      "centerBegin": [{"id": "omarchy.indicators"}],
-      "center": [{"id": "omarchy.clock"}],
-      "centerEnd": [{"id": "omarchy.weather"}],
-      "right": [{"id": "omarchy.tray"}, {"id": "omarchy.bluetooth"}, {"id": "omarchy.audio"}, {"id": "omarchy.network"}, {"id": "asura.power"}],
-      "tray": []
-    }
-  }
-}
-```
-
-4. Run `omarchy-shell shell reloadPlugins`, then check `omarchy-shell asura.bar status`. To roll back, restore the previous bar settings, move the three newly installed directories outside the plugins folder and reload plugins again.
+Install btop for the monitor shortcut and CLIamp for the music shortcut. Nerd Font symbols, Noto Sans Devanagari and Noto Sans CJK JP provide the icons and lettering. GPU and temperature readings depend on hardware support. The dashboard currently uses English labels.
 
 ## Optional agent notifications
 
 The AI inbox reads local Omarchy notifications. The helper below sends fixed messages without forwarding prompts, commands or responses. Native app notifications may contain more detail. Allow desktop notifications in the apps you use.
 
 ```bash
-install -Dm700 tools/asura-alert "$HOME/.local/bin/asura-alert"
+install -Dm700 "$HOME/.config/omarchy/plugins/asura.bar/tools/asura-alert" "$HOME/.local/bin/asura-alert"
 ~/.local/bin/asura-alert codex-permission
 ~/.local/bin/asura-alert antigravity-done </dev/null
 ```
@@ -121,6 +110,9 @@ Enable `"notifications": true` in `~/.gemini/antigravity-cli/settings.json` for 
 }
 ```
 
-## Credits
+## Inspiration and credits
 
-Built on [Omarchy](https://github.com/basecamp/omarchy) and inspired by Ambxst. The integrated edge controller adapts arielhernandezmusa's Dock-style Bar Auto-hide. See the [Omarchy](licenses/omarchy.txt) and [auto-hide](licenses/auto-hide.txt) license notices. The supplied artwork belongs to its respective creators and is separate from those code licenses.
+- [Ambxst by Axenide](https://github.com/Axenide/Ambxst) inspired the expanding dashboard, its side tabs and the system monitor.
+- [Omarchy](https://github.com/basecamp/omarchy) provides the shell, bar and widgets that Asura extends. See the [Omarchy license](licenses/omarchy.txt).
+- The crowned skull integrates edge behavior adapted from [Dock-style Bar Auto-hide by arielhernandezmusa](https://github.com/arielhernandezmusa/omarchy-bar-autohide). See its [license](licenses/auto-hide.txt).
+- The flame and butterfly-in-hand line icons were drawn for Asura from visual references. The notification artwork belongs to its respective creator and is separate from the upstream code licenses.
