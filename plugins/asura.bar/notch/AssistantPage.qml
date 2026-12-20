@@ -36,7 +36,7 @@ Item {
   Rectangle {
     x: 0; y: 6; width: 248; height: 350; radius: 24; color: "#211f21"
     ClippingRectangle {
-      x: 18; y: 17; width: 61; height: 61; radius: 24
+      x: 18; y: 17; width: 61; height: 61; radius: 21; color: "#352723"
       Image { anchors.fill: parent; anchors.margins: 8; source: "butterfly.svg"; sourceSize: Qt.size(128,128); mipmap: true }
     }
     IslandText { x: 19; y: 93; text: "AI Assistant"; font.bold: true; font.pixelSize: 22 }

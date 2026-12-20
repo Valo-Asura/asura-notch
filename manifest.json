@@ -2,14 +2,14 @@
   "schemaVersion": 1,
   "id": "asura.bar",
   "name": "Asura Notch",
-  "version": "0.1.0-beta.1",
+  "version": "0.1.0-beta.2",
   "author": "Valo-Asura",
   "description": "Compact bar, workspace icons and hover dashboard for Omarchy",
   "kinds": [
     "bar"
   ],
   "entryPoints": {
-    "bar": "notch/DashboardBar.qml"
+    "bar": "plugins/asura.bar/notch/DashboardBar.qml"
   },
   "omarchy": {
     "clonedFrom": "omarchy.bar"

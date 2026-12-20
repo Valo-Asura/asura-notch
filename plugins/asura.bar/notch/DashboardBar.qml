@@ -11,6 +11,7 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 import ".." as Base
+import "../../asura.workspaces/contour" as Workspace
 import "../BarModel.js" as BarModel
 
 Item {
@@ -2940,6 +2941,7 @@ Item {
   }
 
   // Retain the native menu and weather panel routes and slot identities.
+  Component { id: numberedWorkspaces; Workspace.ContourWorkspaces {} }
   Component { id: starMenu; CrownMenu { owner: root } }
   Component { id: weatherReadout; Base.WeatherReadout {} }
 
@@ -3493,6 +3495,7 @@ Item {
       var registryName = root.canonicalWidgetId(moduleName)
       if (!w[registryName]) return null
       if (registryName === "omarchy.menu") return starMenu
+      if (registryName === "omarchy.workspaces" && root.contoured) return numberedWorkspaces
       if (registryName === "omarchy.weather") return weatherReadout
       return w[registryName].component
     }
