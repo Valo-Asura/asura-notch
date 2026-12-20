@@ -1,6 +1,4 @@
 import QtQuick
-import Quickshell.Widgets
-import qs.Commons
 
 Rectangle {
   id: button
@@ -13,14 +11,15 @@ Rectangle {
   color: chosen ? "#ed9070" : hover.hovered ? "#56413a" : "#2b292b"
   scale: tap.pressed ? .94 : 1
   Behavior on color { ColorAnimation { duration: 140 } }
-  ClippingRectangle {
-    anchors.fill: parent; anchors.margins: button.chosen ? 3 : 1; radius: 15
-    color: "#171719"
+  Rectangle {
+    anchors.fill: parent; anchors.margins: button.chosen ? 2 : 1; radius: 15
+    color: button.chosen ? "#422c27" : "#19191b"
     Image {
       anchors.centerIn: parent
-      width: button.icon.endsWith("svg") ? 32 : parent.width; height: width
+      width: 31; height: 31
       source: button.icon
-      sourceClipRect: button.icon==="butterfly.png" ? Qt.rect(0,0,590,590) : button.icon==="flame.png" ? Qt.rect(0,112,403,414) : Qt.rect(0,0,0,0)
+      sourceSize: Qt.size(96,96)
+      opacity: button.chosen || hover.hovered ? 1 : .82
       fillMode: Image.PreserveAspectFit; smooth: true; mipmap: true
     }
   }

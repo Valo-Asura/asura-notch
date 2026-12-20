@@ -14,10 +14,10 @@ Item {
     x: 12; y: 6; spacing: 9
     Repeater {
       model: [
-        {icon:"flame.png", title:"Dashboard"},
+        {icon:"flame.svg", title:"Dashboard"},
         {icon:"landscape.svg", title:"Wallpapers"},
         {icon:"monitor.svg", title:"System"},
-        {icon:"butterfly.png", title:"AI Assistant"}
+        {icon:"butterfly.svg", title:"AI Assistant"}
       ]
       RailIcon {
         required property var modelData

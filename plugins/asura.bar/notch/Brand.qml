@@ -3,6 +3,9 @@ import Quickshell.Widgets
 
 ClippingRectangle {
   id: mark
+  // Composite the artwork and lettering together before fading into the inbox.
+  layer.enabled: visible
+  opacity: .19
   color: "#080809"
   radius: 21
   Image {
