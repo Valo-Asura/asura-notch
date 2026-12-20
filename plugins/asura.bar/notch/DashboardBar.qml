@@ -2114,7 +2114,11 @@ Item {
 
   component BarPanel: PanelWindow {
     id: barWindow
-    EdgeHide { win: barWindow; bar: root }
+    EdgeHide { id: edgeHide; win: barWindow; bar: root }
+    // Keep a single binding for each margin. Disabling auto-hide must always
+    // return to zero even if the saved preference arrives mid-animation.
+    readonly property int edgeOffset: root.barHidden ? -surfaceThickness :
+      edgeHide.engaged ? edgeHide.offset : 0
 
     onWidthChanged: root.noteWidgetsMoved()
     onHeightChanged: root.noteWidgetsMoved()
@@ -2133,7 +2137,7 @@ Item {
     // An explicit zone instead of Auto, so it moves with the surface's
     // thickness in the same commit (settle below).
     exclusionMode: root.barHidden ? ExclusionMode.Ignore : ExclusionMode.Normal
-    exclusiveZone: surfaceThickness
+    exclusiveZone: edgeHide.engaged && !edgeHide.sharesEdge ? -edgeOffset : surfaceThickness
 
     // sameWindow, not identity: the drag records the QsWindow interface of
     // the slot's window, which is not this PanelWindow object itself.
@@ -2144,10 +2148,10 @@ Item {
     // thick a notch floor makes it.
     // qmllint disable unresolved-type
     margins {
-      top: root.barHidden && barWindow.surfaceEdge === "top" ? -barWindow.surfaceThickness : 0
-      bottom: root.barHidden && barWindow.surfaceEdge === "bottom" ? -barWindow.surfaceThickness : 0
-      left: root.barHidden && barWindow.surfaceEdge === "left" ? -barWindow.surfaceThickness : 0
-      right: root.barHidden && barWindow.surfaceEdge === "right" ? -barWindow.surfaceThickness : 0
+      top: barWindow.surfaceEdge === "top" ? barWindow.edgeOffset : 0
+      bottom: barWindow.surfaceEdge === "bottom" ? barWindow.edgeOffset : 0
+      left: barWindow.surfaceEdge === "left" ? barWindow.edgeOffset : 0
+      right: barWindow.surfaceEdge === "right" ? barWindow.edgeOffset : 0
     }
     // qmllint enable unresolved-type
 

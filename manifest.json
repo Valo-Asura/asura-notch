@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "asura.bar",
   "name": "Asura Notch",
-  "version": "0.1.0-beta.2",
+  "version": "0.1.0-beta.3",
   "author": "Valo-Asura",
   "description": "Compact bar, workspace icons and hover dashboard for Omarchy",
   "kinds": [

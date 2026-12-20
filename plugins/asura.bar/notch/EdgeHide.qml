@@ -90,63 +90,7 @@ Item {
     }
   }
 
-  // The bar's panel binds its own margins and exclusive zone, so these only
-  // override them for a while and put those bindings back when let go: while
-  // the bar is toggled off, which is the panel's to handle, and for good when
-  // the widget is removed.
+  // The panel owns its geometry. Turning off auto-hide bypasses any
+  // remaining tuck animation and immediately reserves the whole strip.
   readonly property bool engaged: !!win && !!bar && bar.skullAuto && !barOff && thickness > 0
-
-  // The compositor reserves the zone plus the margin, so a zone that cancels the
-  // margin out reserves nothing. Not done with exclusionMode, which Quickshell
-  // sets back to Normal whenever the panel's zone changes.
-  Binding {
-    id: zoneOverride
-    target: root.win
-    property: "exclusiveZone"
-    value: -root.offset
-    when: root.engaged && !root.sharesEdge
-    restoreMode: Binding.RestoreBindingOrValue
-  }
-  Binding {
-    id: topOverride
-    target: root.win
-    property: "margins.top"
-    value: root.offset
-    when: root.engaged && root.edge === "top"
-    restoreMode: Binding.RestoreBindingOrValue
-  }
-  Binding {
-    id: bottomOverride
-    target: root.win
-    property: "margins.bottom"
-    value: root.offset
-    when: root.engaged && root.edge === "bottom"
-    restoreMode: Binding.RestoreBindingOrValue
-  }
-  Binding {
-    id: leftOverride
-    target: root.win
-    property: "margins.left"
-    value: root.offset
-    when: root.engaged && root.edge === "left"
-    restoreMode: Binding.RestoreBindingOrValue
-  }
-  Binding {
-    id: rightOverride
-    target: root.win
-    property: "margins.right"
-    value: root.offset
-    when: root.engaged && root.edge === "right"
-    restoreMode: Binding.RestoreBindingOrValue
-  }
-
-  // Let go by hand, as a Binding does not restore when it is destroyed.
-  Component.onDestruction: {
-    zoneOverride.when = false
-    topOverride.when = false
-    bottomOverride.when = false
-    leftOverride.when = false
-    rightOverride.when = false
-  }
-
 }
