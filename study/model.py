@@ -87,3 +87,36 @@ def advance(rows, start=0):
         if not rows[i]['done']:
             return i
     return -1
+
+
+class StudyBook:
+    """One selected Obsidian deck with the shared DSA list and session log."""
+    def __init__(self, deck=None, main=NOTE):
+        self.base = Notebook(main)
+        self.cards = Notebook(deck) if deck else self.base
+        self.rows = {'Topics': self.cards.rows['Topics'], 'DSA': self.base.rows['DSA']}
+        self.source = (self.cards.path, self.cards.source, self.base.source)
+        self.minutes = self.base.minutes
+
+    def toggle(self, group, index):
+        (self.cards if group == 'Topics' else self.base).toggle(group,index)
+
+    def streak(self):
+        return self.base.streak()
+
+
+def decks(main=NOTE):
+    root = main.parent/'python-fullstack'
+    choices = []
+    for p in sorted(root.glob('[0-9][0-9]-*.md')):
+        if p.is_file() and not p.is_symlink():
+            choices.append(p)
+    return choices + [None]
+
+
+def next_deck(choices, current):
+    for offset in range(1,len(choices)):
+        path = choices[(current+offset)%len(choices)]
+        if path and advance(Notebook(path).rows['Topics']) >= 0:
+            return (current+offset)%len(choices)
+    return current

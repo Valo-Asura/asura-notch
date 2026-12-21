@@ -67,3 +67,31 @@ class StudyTest(unittest.TestCase):
             gym.fetch('https://example.org/api/other')
         with self.assertRaises(ValueError):
             gym.parse('<html>Sign in</html>')
+
+
+class StudyDeckTest(unittest.TestCase):
+    def test_deck_routing(self):
+        from model import StudyBook, decks, next_deck
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            folder = root/'python-fullstack'
+            folder.mkdir()
+            main = root/'asura-study.md'
+            main.write_text('## Topics\n- [ ] Original\n## DSA\n- [ ] Shared\n## Study sessions\n')
+            first = folder/'01-one.md'
+            second = folder/'02-two.md'
+            first.write_text('## Topics\n- [ ] First · Prompt · Answer\n')
+            second.write_text('## Topics\n- [ ] Second\n')
+            (folder/'review.md').write_text('## Topics\n- [ ] Ignore')
+            self.assertEqual(decks(main),[first,second,None])
+            original = main.read_text()
+            StudyBook(first,main).toggle('Topics',0)
+            self.assertEqual(main.read_text(),original)
+            self.assertEqual(next_deck(decks(main),0),1)
+            StudyBook(second,main).toggle('DSA',0)
+            self.assertTrue(StudyBook(first,main).rows['DSA'][0]['done'])
+            self.assertFalse(StudyBook(None,main).rows['Topics'][0]['done'])
+            StudyBook(second,main).toggle('Topics',0)
+            self.assertEqual(next_deck(decks(main),1),1)
+            StudyBook(first,main).toggle('Topics',0)
+            self.assertEqual(next_deck(decks(main),1),0)

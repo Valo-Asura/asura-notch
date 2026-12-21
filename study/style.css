@@ -27,3 +27,6 @@ button.check:hover {color:#f7b28d;}
 box.done button.check {color:#91d2a3;}
 scrollbar slider {min-width:3px; background:#77777a;}
 entry {background:#28292c;color:#eae8e4;}
+dropdown button {background:#29282c; color:#f6c3a7;}
+dropdown popover contents {background:#232428; color:#f2eee7;}
+dropdown row:selected {background:#664334;}

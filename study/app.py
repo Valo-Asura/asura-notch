@@ -13,7 +13,8 @@ gi.require_version('Gtk', '4.0')
 gi.require_version('Gdk', '4.0')
 from gi.repository import Gdk, Gio, GLib, Gtk, Pango
 import gym
-from model import Notebook, GROUPS, advance
+from model import NOTE, Notebook, StudyBook, GROUPS, advance, decks, next_deck
+from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parent
 COLORS = ['#8fd29d','#f19c67','#c495e8','#86b2fa']
@@ -62,6 +63,12 @@ class Study(Gtk.Application):
     def __init__(self):
         super().__init__(application_id='io.asura.Study')
         self.active = {}
+        self.choices = decks()
+        self.pref = Path.home()/'.local/state/asura-study/deck'
+        self.deck_index = 0
+        if self.pref.is_file():
+            saved = self.pref.read_text().strip()
+            self.deck_index = next((i for i,d in enumerate(self.choices) if (d or NOTE).name==saved),0)
         self.flipped = False
         self.started = None
         self.gym_minutes = {}
@@ -83,7 +90,14 @@ class Study(Gtk.Application):
         self.win.connect('close-request', self.closing)
         self.info = label('ASURA     /     STUDY', 'head', True)
         handle = Gtk.WindowHandle()
-        handle.set_child(box(self.info, button('Edit in Obsidian', self.obsidian),
+        terms = {'sql':'SQL', 'ui':'UI', 'http':'HTTP', 'javascript':'JavaScript', 'and':'and'}
+        names = [' '.join(terms.get(word,word.title()) for word in p.stem.split('-'))
+                 if p else 'My original topics' for p in self.choices]
+        self.picker = Gtk.DropDown.new_from_strings(names)
+        self.picker.set_selected(self.deck_index)
+        self.picker.set_tooltip_text('Switch study deck')
+        self.picker.connect('notify::selected',self.change_deck)
+        handle.set_child(box(self.info,self.picker,button('Edit in Obsidian', self.obsidian),
                              button('×',self.win.close,tip='Close widget')))
         self.topics = box(vertical=True,css='panel')
         self.problems = box(vertical=True,css='panel')
@@ -110,8 +124,17 @@ class Study(Gtk.Application):
         GLib.timeout_add_seconds(1,self.tick)
         GLib.timeout_add_seconds(300,self.sync)
 
-    def obsidian(self):
-        Gio.AppInfo.launch_default_for_uri('obsidian://open?vault=Brain&file=projects%2Fasura-study.md',None)
+    def obsidian(self, path=None):
+        note = path or self.choices[self.deck_index] or NOTE
+        target = quote(note.relative_to(NOTE.parent.parent).as_posix(),safe='')
+        Gio.AppInfo.launch_default_for_uri('obsidian://open?vault=Brain&file='+target,None)
+
+    def change_deck(self,picker,*_):
+        self.deck_index = picker.get_selected()
+        self.pref.parent.mkdir(parents=True,exist_ok=True)
+        self.pref.write_text((self.choices[self.deck_index] or NOTE).name)
+        self.active['Topics'] = 0
+        self.refresh()
 
     def closing(self,*args):
         if self.started:
@@ -148,15 +171,26 @@ class Study(Gtk.Application):
 
     def refresh(self):
         try:
-            note = Notebook()
+            note = StudyBook(self.choices[self.deck_index])
         except (OSError,ValueError):
             self.info.set_label('Study note unavailable. Check projects/asura-study.md')
             return
         if self.note and self.note.source == note.source:
             return
+        switched = self.note and self.note.cards.path != note.cards.path
+        if (self.note and not switched and self.choices[self.deck_index] and
+                advance(self.note.rows['Topics']) >= 0 and note.rows['Topics'] and
+                advance(note.rows['Topics']) < 0):
+            try:
+                target = next_deck(self.choices,self.deck_index)
+            except (OSError,ValueError):
+                target = self.deck_index
+            if target != self.deck_index:
+                self.picker.set_selected(target)
+                return
         for name,rows in note.rows.items():
             start = self.active.get(name,0)
-            old = self.note.rows[name] if self.note else []
+            old = self.note.rows[name] if self.note and not (name=='Topics' and switched) else []
             if 0 <= start < len(old) and start < len(rows) and old[start]['title']==rows[start]['title']:
                 if rows[start]['done'] and not old[start]['done']:
                     start += 1
@@ -208,6 +242,7 @@ class Study(Gtk.Application):
             dsa = group=='DSA'
             head = box(label('DAILY DSA' if dsa else 'TOPICS TO LEARN','head',True))
             if dsa:
+                head.append(button('Edit',lambda:self.obsidian(NOTE),tip='Edit DSA and study sessions'))
                 head.append(label(f'{self.note.streak()} day streak','count'))
             head.append(label(f'{n}/{len(rows)} '+('solved' if dsa else 'done'),'count'))
             panel.append(head)
@@ -270,14 +305,14 @@ class Study(Gtk.Application):
         self.card.append(box(label('TOPIC FLASHCARD    /    '+str(i+1).zfill(2),'head',True),
                              label('Answer' if self.flipped else 'Recall','count')))
         self.card.append(label(row['title'],'title',True))
-        area = Gtk.DrawingArea(content_height=63)
+        area = Gtk.DrawingArea(content_height=45)
         area.set_draw_func(self.diagram,row['title'])
         self.card.append(area)
         body = label((a or 'Add an answer in Obsidian.') if self.flipped else (q or 'Explain this topic in your own words.'),'body')
         body.set_wrap(True)
         body.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
         body.set_max_width_chars(44)
-        scroll = Gtk.ScrolledWindow(min_content_height=64,vexpand=True,hscrollbar_policy=Gtk.PolicyType.NEVER)
+        scroll = Gtk.ScrolledWindow(min_content_height=82,vexpand=True,hscrollbar_policy=Gtk.PolicyType.NEVER)
         scroll.set_child(body)
         self.card.append(scroll)
         self.card.append(box(button('Flip card  ↻',self.flip,'flip'),label('',expand=True),
@@ -295,7 +330,16 @@ class Study(Gtk.Application):
             'Redis Caching':('Cache miss','Read DB','Set TTL'),
             'Asyncio Loop':('Ready','Await','Resume'),
             'gRPC vs REST':('Client','Contract','Service')}
-        nodes = paths.get(title,('Recall','Explain','Review'))
+        path = self.choices[self.deck_index]
+        flow = {
+            '01':('Input','Loop','Result'), '02':('Call','Scope','Return'),
+            '03':('Arrange','Act','Assert'), '04':('Pattern','Invariant','Cost'),
+            '05':('Request','Policy','Response'), '06':('Route','Service','Storage'),
+            '07':('Rows','Query','Result'), '08':('Event','Queue','Callback'),
+            '09':('Props','State','Render'), '10':('Route','Handler','Database'),
+            '11':('Build','Deploy','Measure'), '12':('Client','Sync','Server')
+        }
+        nodes = paths.get(title,flow.get(path.name[:2] if path else '',('Recall','Explain','Review')))
         c.set_font_size(12)
         for i,name in enumerate(nodes):
             x,y = w*(i+.5)/3,h/2
