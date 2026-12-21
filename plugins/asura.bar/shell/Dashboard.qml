@@ -17,7 +17,7 @@ Item {
         {icon:"flame.svg", title:"Dashboard"},
         {icon:"landscape.svg", title:"Wallpapers"},
         {icon:"monitor.svg", title:"System"},
-        {icon:"butterfly.svg", title:"AI Assistant"},
+        {icon:"butterfly.svg", title:"AI token and API telemetry"},
         {icon:"stopwatch.svg", title:"Focus and to-do"}
       ]
       RailIcon {
@@ -31,12 +31,10 @@ Item {
       }
     }
   }
-  IslandButton {
-    x: 12; y: dash.height-63; glyph: "󰒓"; label: dash.island.strings.t("control")
-    onInvoked: {
-      dash.island.close()
-      dash.bar.toggleControlCenter(dash.island.panel.contentItem)
-    }
+  RailIcon {
+    x: 12; y: dash.height-63
+    icon: "study.svg"; label: "Open Asura Study"; chosen: false
+    onInvoked: dash.island.launch("asura-study")
   }
   Loader {
     id: page
@@ -49,5 +47,5 @@ Item {
   Component { id: wallpapersPage; Wallpapers { bar: dash.bar; island: dash.island } }
   Component { id: systemPage; SystemPage { island: dash.island } }
   Component { id: focusPage; FocusPage { island: dash.island } }
-  Component { id: assistantPage; AssistantPage { island: dash.island } }
+  Component { id: assistantPage; TelemetryPage { island: dash.island } }
 }

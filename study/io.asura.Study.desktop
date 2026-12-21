@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Asura Study
+Comment=Review your Obsidian study queue and openGym sessions
+Exec=asura-study
+Icon=io.asura.Study
+Terminal=false
+Categories=Education;
+Keywords=Obsidian;DSA;Flashcards;openGym;

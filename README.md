@@ -40,15 +40,25 @@ The installer discovers one bar named `asura.bar`. The bundled workspace compone
 | Left-click the crowned skull | Toggle auto-hide. Red-orange hides the bar on occupied workspaces. White keeps it pinned. |
 | Right-click or middle-click the skull | Open the Omarchy menu or launch a terminal. |
 | Touch the top edge with the pointer | Reveal the hidden bar. Empty workspaces keep the bar visible. |
-| Flame, landscape, monitor and butterfly | Open the dashboard, wallpaper browser, system monitor and AI inbox. |
+| Flame, landscape, monitor and butterfly | Open the dashboard, wallpaper browser, system monitor and AI telemetry. |
 | Arrow keys, Home, End, Page Up and Page Down | Browse the carousel. You can also use the wheel, swipe, drag the cards or click a side preview. |
 | Enter, Backspace and Escape | Open a folder or apply the preview, go up a folder, or return to the dashboard. |
 | Trash button in Notifications | Dismiss live notifications and hide older items in this view. |
-| Clear all in AI Assistant | Clear the AI view and its unread indicator. |
+| Book | Open the standalone Asura Study widget. |
 
 The carousel opens at your current background on first use. Applying a wallpaper saves its path locally in `~/.local/state/omarchy/asura-notch.json`. Browsing or a failed change leaves the last successful selection intact. If the directory disappears, the picker falls back to the theme collection. The picker reads one directory at a time and supports PNG, JPEG, WebP, BMP and AVIF where Qt has a decoder.
 
-The two views keep separate timestamps. Omarchy retains its own notification history. The notch briefly shows **Needs you** or **Finished** for recognized alerts and respects Do Not Disturb. It cannot approve actions.
+Opening the butterfly tab acknowledges the unread alert. Omarchy retains its own notification history. The notch briefly shows **Needs you** or **Finished** for recognized alerts and respects Do Not Disturb. It cannot approve actions.
+
+## Local Beta 5
+
+**Asura Study** opens from the book or the application menu. Its launcher runs the GTK 4 application in `~/Work/asura-notch/study` independently of Quickshell. The launcher uses system Python with PyGObject and Cairo. The two checklists in `~/Documents/Brain/projects/asura-study.md` accept standard Markdown tasks. Click a title to review it or tick the square to add a completion date and move to the next unchecked task. Edit the note to change the question, answer or problem details. The Neovim button opens a Python solution under `~/Work/asura-study-solutions`.
+
+Start study measures full minutes until stopped or the widget closes. The chart uses the last seven days and daily reference goals of 180 minutes for study and 60 for the gym. The separate notch Focus timer keeps its own tasks and settings.
+
+For [openGym](https://github.com/DuarteSantos8/openGym/blob/main/docs/MOBILE.md), pair the phone to your self-hosted server and enable finished workouts in **Settings → Integrations → Calendar feed**. Enter the private [feed link](https://github.com/DuarteSantos8/openGym/blob/main/docs/CALENDAR.md) only in the widget’s openGym dialog. Use HTTPS on the network or HTTP on localhost. The widget stores the link with secret-tool, refreshes every five minutes while open and keeps gym details in memory. Disconnect deletes the saved link. The widget opens no listening port.
+
+**AI telemetry** reads local Omarchy agent summaries. The provider meters show the reported limit window and the left meter follows the busiest provider with a known limit. MCP names come from enabled Codex configuration. If a local gateway writes `~/.local/state/omarchy/asura-telemetry.json`, the panel accepts a current ISO timestamp in `updatedAt` and numeric `dailyUSD`, `capUSD`, `cachePercent`, `localTPS`, `cloudMs` and `errors`. Readings expire after five minutes. The bar has no billing credentials.
 
 ## Focus and to-do
 
@@ -70,15 +80,13 @@ These screenshots use sample wallpapers and simulated data.
 
 ![System monitor and btop shortcut](screenshots/system.png)
 
-![AI Assistant with sample permission and completion alerts](screenshots/assistant.png)
-
 ## Optional extras
 
 Install btop for the monitor shortcut and CLIamp for the music shortcut. Nerd Font symbols, Noto Sans Devanagari and Noto Sans CJK JP provide the icons and lettering. GPU and temperature readings depend on hardware support. The dashboard currently uses English labels.
 
 ## Optional agent notifications
 
-The AI inbox reads local Omarchy notifications. The helper below sends fixed messages without forwarding prompts, commands or responses. Native app notifications may contain more detail. Allow desktop notifications in the apps you use.
+The alert indicator reads local Omarchy notifications. The helper below sends fixed messages without forwarding prompts, commands or responses. Native app notifications may contain more detail. Allow desktop notifications in the apps you use.
 
 ```bash
 install -Dm700 "$HOME/.config/omarchy/plugins/asura.bar/tools/asura-alert" "$HOME/.local/bin/asura-alert"

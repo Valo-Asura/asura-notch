@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-path = Path(__file__).resolve().parents[1] / "plugins/asura.bar/panel/wallpapers.py"
+path = Path(__file__).resolve().parents[1] / "plugins/asura.bar/shell/wallpapers.py"
 spec = importlib.util.spec_from_file_location("wallpapers", path)
 wallpapers = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(wallpapers)

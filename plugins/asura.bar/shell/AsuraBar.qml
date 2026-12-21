@@ -129,11 +129,9 @@ Item {
   readonly property color glassBackground: Qt.rgba(background.r, background.g, background.b, Math.min(background.a, 0.35))
   property color urgent: Commons.Color.bar.active
 
-  // Floating pill styling & Control Center state
+  // Floating pill styling
   Commons.Translations { id: strings; directory: Qt.resolvedUrl("../i18n") }
   property bool appBarEnabled: true
-  property bool controlCenterOpen: false
-  property var controlCenterAnchor: null
   readonly property color pillColor: Util.alpha(background, glassy ? 0.72 : (transparent ? 0.94 : 1))
   readonly property color pillBorderColor: Util.alpha(themeForeground, 0.19)
   readonly property int pillRadius: Style.space(10)
@@ -249,26 +247,11 @@ Item {
     appBarStateFile.setText(root.appBarEnabled ? "1" : "0")
   }
 
-  onSessionLockedChanged: if (sessionLocked) controlCenterOpen = false
-  onBarHiddenChanged: if (barHidden) controlCenterOpen = false
-  onControlCenterAnchorChanged: if (!controlCenterAnchor) controlCenterOpen = false
-
-  // Provide a keyboard/IPC entry point in addition to the sliders button.
   ShellIpc {
     target: "asura.bar"
-    function toggle(): void {
-      if (root.controlCenterOpen) {
-        root.controlCenterOpen = false
-        return
-      }
-      const monitor = Hyprland.focusedMonitor
-      const panel = panels.instances.find(p => p.screen && monitor && p.screen.name === monitor.name) || panels.instances[0]
-      if (panel && !root.barHidden && !root.sessionLocked && !root.vertical)
-        root.toggleControlCenter(panel.contentItem)
-    }
-    function close(): void { root.controlCenterOpen = false }
+    function toggleAppBar(): void { root.toggleAppBar() }
     function status(): string {
-      return JSON.stringify({ open: root.controlCenterOpen, appBar: root.appBarEnabled, autoHide: root.skullAuto })
+      return JSON.stringify({ open: false, appBar: root.appBarEnabled, autoHide: root.skullAuto })
     }
   }
 
@@ -280,15 +263,6 @@ Item {
   function isRightActionKey(key) {
     var entry = layoutWidgets.entries[key]
     return entryId(entry) === "omarchy.agents"
-  }
-
-  function toggleControlCenter(anchorItem) {
-    if (root.controlCenterOpen && root.sameWindow(root.targetWindow(root.controlCenterAnchor), root.targetWindow(anchorItem))) {
-      root.controlCenterOpen = false
-      return
-    }
-    root.controlCenterAnchor = anchorItem
-    root.controlCenterOpen = true
   }
 
   // A theme change cross-fades the bar's colors. Cycling the background
@@ -1810,7 +1784,7 @@ Item {
   }
 
   onRequestedTransparentChanged: scheduleTransparentForegroundRefresh()
-  onPositionChanged: { controlCenterOpen = false; scheduleTransparentForegroundRefresh() }
+  onPositionChanged: { scheduleTransparentForegroundRefresh() }
   onThemeForegroundChanged: scheduleTransparentForegroundRefresh()
   onThemeContrastForegroundChanged: scheduleTransparentForegroundRefresh()
 
@@ -2065,16 +2039,6 @@ Item {
   // on the bar's one color fade. It is tinted with the bar's fill color. A
   // background switch's cover sits above the mist windows and draws the mist
   // itself from these (BackgroundIntro).
-  Base.ControlCenterPopup {
-    id: controlCenterPopup
-    anchorItem: root.controlCenterAnchor
-    bar: root
-    open: root.controlCenterOpen && !!anchorItem && !root.vertical
-    appBarEnabled: root.appBarEnabled
-    onToggleAppBar: root.toggleAppBar()
-    onCloseRequested: root.controlCenterOpen = false
-  }
-
   property real mistLevel: root.vertical && barMist && !barHidden ? 1 : 0
   Behavior on mistLevel { NumberAnimation { duration: root.colorFadeDuration; easing.type: root.colorFadeEasing } }
   function mistDepthFor(screen) {
@@ -2532,7 +2496,7 @@ Item {
           }
         }
 
-        // Right: Pill A (System & hardware status) + Pill B (Agents, Control Center, Bell, Power)
+        // Right: Pill A (System & hardware status) + Pill B (Agents, Bell, Power)
         RowLayout {
           id: rightModules
           opacity: island.sideOpacity
@@ -2610,17 +2574,6 @@ Item {
                 id: rightActionModules
                 window: barWindow
                 pool: horizontalPool
-              }
-
-              BarIconButton {
-                slotSize: Style.space(24)
-                id: slidersBtn
-                bar: root
-                text: "󰘮"
-                active: root.controlCenterOpen
-                activeColor: Commons.Color.accent
-                tooltipText: strings.t("control")
-                onPressed: root.toggleControlCenter(slidersBtn)
               }
 
               BarIconButton {

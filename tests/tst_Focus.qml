@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import "../plugins/asura.bar/panel/FocusLogic.js" as Logic
+import "../plugins/asura.bar/shell/FocusLogic.js" as Logic
 
 TestCase {
   name: "FocusLogic"

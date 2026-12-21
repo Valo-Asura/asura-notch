@@ -29,9 +29,9 @@ Item {
   }
 
   readonly property bool autohide: bar.skullAuto && occupied
-  readonly property bool held: hover.hovered || press.active || (!!bar && (!!bar.activePopout || bar.controlCenterOpen || bar.assistantFeed.flash || bar.focusStore.pulse))
+  readonly property bool held: hover.hovered || press.active || (!!bar && (!!bar.activePopout || bar.assistantFeed.flash || bar.focusStore.pulse))
   property bool revealed: false
-  readonly property bool tucked: autohide && !revealed && !bar.assistantFeed.flash && !bar.focusStore.pulse && !bar.controlCenterOpen && !bar.activePopout
+  readonly property bool tucked: autohide && !revealed && !bar.assistantFeed.flash && !bar.focusStore.pulse && !bar.activePopout
 
   onHeldChanged: {
     if (held) {

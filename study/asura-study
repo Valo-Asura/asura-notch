@@ -1,0 +1,2 @@
+#!/bin/bash
+exec /usr/bin/python3 -EBs "$HOME/Work/asura-notch/study/app.py"

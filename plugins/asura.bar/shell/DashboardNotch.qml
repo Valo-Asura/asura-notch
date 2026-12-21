@@ -19,7 +19,7 @@ Item {
   readonly property bool browsing: opened && (tab===1 || tab===4)
   readonly property int designHeight: 372
   readonly property bool safe: supported && panel.visible && !panel.underFullscreen &&
-    !bar.barHidden && !bar.sessionLocked && !bar.controlCenterOpen && !panel.dragActive &&
+    !bar.barHidden && !bar.sessionLocked && !panel.dragActive &&
     !bar.consoleShown && !bar.barDragSource
   // Keep the tray clear of the flared shoulders. On smaller displays
   // allow the side groups to fade while the dashboard is open.
