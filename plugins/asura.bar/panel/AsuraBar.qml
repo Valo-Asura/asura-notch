@@ -208,6 +208,8 @@ Item {
     if (ai) { aiFeed.seen = aiFeed.newest; aiFeed.expire() }
     savePreferences()
   }
+  readonly property var focusStore: focusSessions
+  FocusStore { id: focusSessions; bar: root }
   readonly property var assistantFeed: aiFeed
   AssistantFeed { id: aiFeed; bar: root }
   property string lastWallpaper: ""
@@ -3033,7 +3035,9 @@ Item {
     // Measure the unelided string independently of the laid-out label.
     TextMetrics {
       id: captionMetrics
-      text: aiFeed.unread && !root.dndActive && !root.sessionLocked ? aiFeed.notice + "  |" : root.uptimeLabel + "  |"
+      text: (root.sessionLocked ? root.uptimeLabel : aiFeed.flash ? aiFeed.notice :
+             focusSessions.pulse ? focusSessions.notice : focusSessions.started ? focusSessions.caption :
+             aiFeed.unread && !root.dndActive ? aiFeed.notice : root.uptimeLabel) + "  |"
       font.family: "Adwaita Sans"
       font.pixelSize: Style.font.body
     }
@@ -3049,7 +3053,7 @@ Item {
       maximumLineCount: 1
       font.family: "Adwaita Sans"
       font.pixelSize: Style.font.body
-      color: aiFeed.unread && !root.dndActive ? "#ffa27d" : "#aaa395"
+      color: (aiFeed.unread && !root.dndActive) || focusSessions.started || focusSessions.pulse ? "#ffa27d" : "#aaa395"
     }
 
     Rectangle {

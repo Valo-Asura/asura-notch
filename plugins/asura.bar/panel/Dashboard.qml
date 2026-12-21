@@ -8,7 +8,7 @@ Item {
   readonly property int tab: island.tab
   readonly property var bar: island.bar
   readonly property var feed: bar.assistantFeed
-  readonly property var pages: [homePage, wallpapersPage, systemPage, assistantPage]
+  readonly property var pages: [homePage, wallpapersPage, systemPage, assistantPage, focusPage]
   Rectangle { x: 68; y: 6; width: 1; height: dash.height-22; color: "#403733" }
   Column {
     x: 12; y: 6; spacing: 9
@@ -17,7 +17,8 @@ Item {
         {icon:"flame.svg", title:"Dashboard"},
         {icon:"landscape.svg", title:"Wallpapers"},
         {icon:"monitor.svg", title:"System"},
-        {icon:"butterfly.svg", title:"AI Assistant"}
+        {icon:"butterfly.svg", title:"AI Assistant"},
+        {icon:"stopwatch.svg", title:"Focus and to-do"}
       ]
       RailIcon {
         required property var modelData
@@ -47,5 +48,6 @@ Item {
   Component { id: homePage; HomePage { island: dash.island } }
   Component { id: wallpapersPage; Wallpapers { bar: dash.bar; island: dash.island } }
   Component { id: systemPage; SystemPage { island: dash.island } }
+  Component { id: focusPage; FocusPage { island: dash.island } }
   Component { id: assistantPage; AssistantPage { island: dash.island } }
 }

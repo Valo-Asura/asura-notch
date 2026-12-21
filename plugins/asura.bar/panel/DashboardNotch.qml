@@ -16,7 +16,7 @@ Item {
   required property real sideRoom
   property bool opened: false
   property int tab: 0
-  readonly property bool browsing: opened && tab===1
+  readonly property bool browsing: opened && (tab===1 || tab===4)
   readonly property int designHeight: 372
   readonly property bool safe: supported && panel.visible && !panel.underFullscreen &&
     !bar.barHidden && !bar.sessionLocked && !bar.controlCenterOpen && !panel.dragActive &&

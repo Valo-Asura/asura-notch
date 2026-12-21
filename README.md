@@ -50,6 +50,18 @@ The carousel opens at your current background on first use. Applying a wallpaper
 
 The two views keep separate timestamps. Omarchy retains its own notification history. The notch briefly shows **Needs you** or **Finished** for recognized alerts and respects Do Not Disturb. It cannot approve actions.
 
+## Focus and to-do
+
+Hover over the clock and choose the **stopwatch**. Click the timer face or its gear to set custom focus, break and long-break durations. Enter minutes or `MM:SS`. The defaults are 25, 5 and 15 minutes. Changing the current interval length resets it.
+
+- Use reset, play/pause and skip below the ring. Start the next interval when ready. Four completed focus rounds earn a long break. Skipping a focus interval does not add a round.
+- The collapsed notch shows the countdown in place of uptime. A new AI alert briefly takes priority. Finishing an interval shows a notice and respects Do Not Disturb.
+- Type a task and press Enter or **+**. Optional due dates use `DD-MM-YYYY` and local time uses `HH:MM`. A time alone means today and a date alone means 23:59. Deadlines are labels in the list.
+- Click the task name to focus on it. Check it off, edit with the pencil, or archive it. Use the broom to clear completed tasks. Undo is available for eight seconds after clearing or deleting.
+- Tasks, timer settings and the running deadline stay local in `~/.local/state/omarchy/asura-focus/state.json`. This file contains task text. Keep it private.
+
+![Focus timer and sample tasks](screenshots/focus.png)
+
 ## Gallery
 
 These screenshots use sample wallpapers and simulated data.
