@@ -95,3 +95,23 @@ class StudyDeckTest(unittest.TestCase):
             self.assertEqual(next_deck(decks(main),1),1)
             StudyBook(first,main).toggle('Topics',0)
             self.assertEqual(next_deck(decks(main),1),0)
+
+
+class StudySetupTest(unittest.TestCase):
+    def test_optional_vault_location(self):
+        from model import vault_path
+        with TemporaryDirectory() as temp:
+            home = Path(temp)
+            self.assertEqual(vault_path(home), home/'Documents/Brain')
+            cfg = home/'.config/asura-study/vault'
+            cfg.parent.mkdir(parents=True)
+            cfg.write_text(str(home/'Study Notes')+'\n')
+            self.assertEqual(vault_path(home), home/'Study Notes')
+
+    def test_sample_notes(self):
+        from model import StudyBook
+        docs = Path(__file__).resolve().parents[1]/'study/examples'
+        sample = StudyBook(docs/'01-web-basics.md',docs/'asura-study.md')
+        for group in ('Topics','DSA'):
+            self.assertEqual(len(sample.rows[group]),3)
+            self.assertTrue(all(not r['done'] and r['fields'][0] for r in sample.rows[group]))

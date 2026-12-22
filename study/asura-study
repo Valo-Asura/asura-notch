@@ -1,2 +1,5 @@
 #!/bin/bash
-exec /usr/bin/python3 -EBs "$HOME/Work/asura-notch/study/app.py"
+set -eu
+# Follow a link from ~/.local/bin back to the plugin or a development checkout.
+here=$(dirname "$(realpath -e -- "$0")")
+exec /usr/bin/python3 -EBs "$here/app.py"

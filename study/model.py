@@ -4,7 +4,16 @@ from pathlib import Path
 import re
 import tempfile
 
-NOTE = Path.home()/'Documents/Brain/projects/asura-study.md'
+def vault_path(home):
+    config = home/'.config/asura-study/vault'
+    if config.is_file():
+        setting = config.read_text().strip()
+        if setting:
+            return Path(setting).expanduser().resolve()
+    return home/'Documents/Brain'
+
+
+NOTE = vault_path(Path.home())/'projects/asura-study.md'
 GROUPS = ('Topics', 'DSA')
 DATE = r'\d{4}-\d{2}-\d{2}'
 

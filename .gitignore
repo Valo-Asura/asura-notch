@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+*.ics
+*.log
+.obsidian/
+**/asura-focus/state.json
+**/asura-telemetry.json
+**/asura-notch.json
+**/projects/asura-study.md
+**/projects/python-fullstack/

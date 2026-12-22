@@ -126,8 +126,8 @@ class Study(Gtk.Application):
 
     def obsidian(self, path=None):
         note = path or self.choices[self.deck_index] or NOTE
-        target = quote(note.relative_to(NOTE.parent.parent).as_posix(),safe='')
-        Gio.AppInfo.launch_default_for_uri('obsidian://open?vault=Brain&file='+target,None)
+        target = quote(str(note.resolve()), safe='')
+        Gio.AppInfo.launch_default_for_uri('obsidian://open?path='+target,None)
 
     def change_deck(self,picker,*_):
         self.deck_index = picker.get_selected()
