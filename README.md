@@ -1,10 +1,18 @@
-# Asura Notch
+# Asura Notch · Beta 5
+
+A hover dashboard for the Omarchy top bar, with a Focus timer and an optional standalone study app.
+
+[Install](#install-on-omarchy) · [Focus](#focus-and-to-do) · [Study setup](#asura-study) · [AI telemetry](#ai-telemetry) · [Rollback](#updates-and-rollback) · [Maintainer handover](HANDOVER.md)
 
 > [!WARNING]
 > **EXTREMELY IN BETA**
 > This custom top bar depends on Omarchy shell internals. Back up your configuration before trying it. A shell update can break the layout, keyboard focus or notification handling.
 
-Hover over the clock to expand the notch into a dashboard. Check your music, calendar and notifications, browse wallpapers, inspect system load or catch an AI permission request without leaving the workspace.
+Hover over the clock for playback, a calendar, notifications and quick controls. Left-click the crowned skull to pin or hide the bar. The stopwatch opens Focus and the book opens Asura Study.
+
+**New in Beta 5** — The butterfly now shows AI usage. The standalone study window reads Markdown decks, remembers the selected deck and advances after completion. The old control center and its two launch buttons have been removed. Brightness, volume and microphone controls remain available.
+
+All screenshots use demonstration data. The example artwork, tasks, usage counters and weekly chart are illustrative.
 
 ![Dashboard with music, calendar and the vertical ASURA, असुर and 阿修羅 artwork](screenshots/dashboard.png)
 
@@ -22,7 +30,7 @@ omarchy plugin add https://github.com/Valo-Asura/asura-notch.git --enable
 
 If you need to reposition the bar, run `omarchy bar position top`. For the transparent gaps in the screenshots use `omarchy bar background none`. Check the result with `omarchy-shell asura.bar status`.
 
-The installer discovers one bar named `asura.bar`. The bundled workspace component styles the stock workspace slot. The stock power widget works as is. There is no need to copy widget directories or replace your shell configuration. The optional AI helper requires separate setup below.
+The installer discovers one bar named `asura.bar`. The bundled workspace component styles the stock workspace slot. The stock power widget works as is. There is no need to copy widget directories or replace your shell configuration. The Study launcher and agent notification helper each have an optional setup below.
 
 **Already using the manual beta?** The installer refuses to overwrite an existing `asura.bar`. Back up your manual copy, switch to the built-in bar with `omarchy plugin disable asura.bar`, then move the old `asura.bar` folder outside the plugins directory. Keep any separate workspace and power plugins your layout still references. Run `omarchy-shell shell rescanPlugins` and use the install command above.
 
@@ -44,21 +52,12 @@ The installer discovers one bar named `asura.bar`. The bundled workspace compone
 | Arrow keys, Home, End, Page Up and Page Down | Browse the carousel. You can also use the wheel, swipe, drag the cards or click a side preview. |
 | Enter, Backspace and Escape | Open a folder or apply the preview, go up a folder, or return to the dashboard. |
 | Trash button in Notifications | Dismiss live notifications and hide older items in this view. |
-| Book | Open the standalone Asura Study widget. |
+| Stopwatch | Set a timer, select a task or review the archive. |
+| Book | Open the standalone [Asura Study](#asura-study) widget after setup. |
 
 The carousel opens at your current background on first use. Applying a wallpaper saves its path locally in `~/.local/state/omarchy/asura-notch.json`. Browsing or a failed change leaves the last successful selection intact. If the directory disappears, the picker falls back to the theme collection. The picker reads one directory at a time and supports PNG, JPEG, WebP, BMP and AVIF where Qt has a decoder.
 
 Opening the butterfly tab acknowledges the unread alert. Omarchy retains its own notification history. The notch briefly shows **Needs you** or **Finished** for recognized alerts and respects Do Not Disturb. It cannot approve actions.
-
-## Local Beta 5
-
-**Asura Study** opens from the book or the application menu. Its launcher runs the GTK 4 application in `~/Work/asura-notch/study` independently of Quickshell. The launcher uses system Python with PyGObject and Cairo. The two checklists in `~/Documents/Brain/projects/asura-study.md` accept standard Markdown tasks. Click a title to review it or tick the square to add a completion date and move to the next unchecked task. Edit the note to change the question, answer or problem details. The Neovim button opens a Python solution under `~/Work/asura-study-solutions`.
-
-Start study measures full minutes until stopped or the widget closes. The chart uses the last seven days and daily reference goals of 180 minutes for study and 60 for the gym. The separate notch Focus timer keeps its own tasks and settings.
-
-For [openGym](https://github.com/DuarteSantos8/openGym/blob/main/docs/MOBILE.md), pair the phone to your self-hosted server and enable finished workouts in **Settings → Integrations → Calendar feed**. Enter the private [feed link](https://github.com/DuarteSantos8/openGym/blob/main/docs/CALENDAR.md) only in the widget’s openGym dialog. Use HTTPS on the network or HTTP on localhost. The widget stores the link with secret-tool, refreshes every five minutes while open and keeps gym details in memory. Disconnect deletes the saved link. The widget opens no listening port.
-
-**AI telemetry** reads local Omarchy agent summaries. The provider meters show the reported limit window and the left meter follows the busiest provider with a known limit. MCP names come from enabled Codex configuration. If a local gateway writes `~/.local/state/omarchy/asura-telemetry.json`, the panel accepts a current ISO timestamp in `updatedAt` and numeric `dailyUSD`, `capUSD`, `cachePercent`, `localTPS`, `cloudMs` and `errors`. Readings expire after five minutes. The bar has no billing credentials.
 
 ## Focus and to-do
 
@@ -72,9 +71,63 @@ Hover over the clock and choose the **stopwatch**. Click the timer face or its g
 
 ![Focus timer and sample tasks](screenshots/focus.png)
 
-## Gallery
+<details>
+<summary>Custom timer lengths</summary>
 
-These screenshots use sample wallpapers and simulated data.
+![Focus settings for work and two types of breaks](screenshots/focus-settings.png)
+
+</details>
+
+## Asura Study
+
+The book opens a compact GTK 4 window that stays open when the notch closes. Choose a deck, select a question and flip the card. Mark it learned to record the date in Markdown and advance to the next unfinished card. Completing a numbered deck selects the next unfinished deck. The coding list and study timer are shared across decks.
+
+![Study window with a sample deck, flashcard, coding problems and a simulated weekly chart](screenshots/study.png)
+
+### Set up the optional app
+
+Install GTK 4, Python 3 with PyGObject and Pycairo, and make sure `~/.local/bin` is on your session PATH. On Arch the relevant packages are `gtk4`, `python-gobject` and `python-cairo`. Obsidian is optional for editing Markdown. To use the Obsidian buttons, open the selected folder as a vault in Obsidian first.
+
+Choose an existing vault directory or create a new one. For a plugin installation, run the commands below. For a development checkout, set `repo` to that checkout instead.
+
+```bash
+repo="$HOME/.config/omarchy/plugins/asura.bar"
+vault="$HOME/Documents/Study"
+mkdir -p "$vault"
+bash "$repo/study/setup.sh" "$vault"
+"$HOME/.local/bin/asura-study"
+```
+
+Setup creates a starter note only when missing. It records the vault directory in `~/.config/asura-study/vault` and links the launcher, menu entry and icon to the checkout. It stops if a launcher, entry or icon already exists. If you move the checkout, update those links. Back up your Markdown before testing.
+
+| Inside the vault | What belongs there |
+| --- | --- |
+| `projects/asura-study.md` | Original topics, the DSA problem list and timed sessions. Keep the headings from the [starter file](study/examples/asura-study.md). |
+| `projects/python-fullstack/01-web-basics.md` | An optional [example deck](study/examples/01-web-basics.md). Copy it here, then add more files named like `02-networks.md`. Reopen the widget to discover new decks. |
+
+Keep one task per line under `## Topics`. Separate the title, question and answer using a middle dot with a space on each side.
+
+```markdown
+- [ ] Queue · Which item is served first? · The oldest item in a FIFO queue.
+```
+
+The DSA list accepts a title, problem number, difficulty and technique. **Open in Neovim** opens a Python file under `~/Work/asura-study-solutions`. **Start study** counts whole minutes until you stop or close the window. The seven-day chart uses reference goals of 180 minutes of study and 60 minutes of exercise. Focus has its own task list and countdown.
+
+### Optional openGym calendar
+
+If you already use [openGym](https://github.com/DuarteSantos8/openGym/blob/main/docs/MOBILE.md), enable finished workouts under **Settings → Integrations → Calendar feed**. Enter the private [calendar URL](https://github.com/DuarteSantos8/openGym/blob/main/docs/CALENDAR.md) directly into the widget. Install `libsecret` for `secret-tool` and use an unlocked desktop keyring. Use HTTPS for remote servers. HTTP is accepted on loopback.
+
+The widget reads the feed every five minutes while open, keeps workout summaries in memory and stores the link in the keyring. **Disconnect** removes the stored link. The plugin does not install a server or open a network port.
+
+## AI telemetry
+
+![Demonstration provider meters, daily spend, latency and configured MCP servers](screenshots/telemetry.png)
+
+The butterfly reads local Omarchy summaries for Claude, Antigravity and Codex. Meters use the reported provider windows. Without billing data, the left card shows today’s tokens and the limit for the busiest provider with a known window. MCP names come from enabled Codex configuration. A listed server may be offline.
+
+An optional local gateway can supply `~/.local/state/omarchy/asura-telemetry.json`. Use an ISO timestamp in `updatedAt` and numeric fields `dailyUSD`, `capUSD`, `cachePercent`, `localTPS`, `cloudMs` and `errors`. Gateway readings expire after five minutes. Missing readings are marked unavailable. Keep API keys out of this file.
+
+## Wallpaper and system panels
 
 ![Compact wallpaper carousel with five overlapping previews](screenshots/wallpapers.png)
 
