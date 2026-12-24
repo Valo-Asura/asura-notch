@@ -16,6 +16,8 @@ All screenshots use demonstration data. The example artwork, tasks, usage counte
 
 ![Dashboard with music, calendar and the vertical ASURA, असुर and 阿修羅 artwork](screenshots/dashboard.png)
 
+![Updated Omarchy top bar](screenshots/bar.png)
+
 ## Install on Omarchy
 
 Developed on Omarchy 4.6 with Hyprland, Quickshell and Python 3. You need an Omarchy build with `omarchy plugin add` and support for the **bar** plugin kind. This replaces the active bar while enabled. It uses your existing layout.
@@ -70,13 +72,6 @@ Hover over the clock and choose the **timer**. Click the timer face or its gear 
 - Tasks, timer settings and the running deadline stay local in `~/.local/state/omarchy/asura-focus/state.json`. This file contains task text. Keep it private.
 
 ![Focus timer and sample tasks](screenshots/focus.png)
-
-<details>
-<summary>Custom timer lengths</summary>
-
-![Focus settings for work and two types of breaks](screenshots/focus-settings.png)
-
-</details>
 
 ## Asura Study
 
