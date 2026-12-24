@@ -3,7 +3,9 @@ import datetime as dt
 import math
 import os
 import re
+import stat
 import subprocess
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -18,6 +20,49 @@ from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parent
 COLORS = ['#8fd29d','#f19c67','#c495e8','#86b2fa']
+
+
+def save_deck_preference(target, name):
+    target = Path(target)
+    state_dir = target.parent
+    for path in (state_dir, *state_dir.parents):
+        if os.path.islink(path):
+            raise ValueError('Study preference path must not contain symlinks.')
+    if os.path.islink(target):
+        raise ValueError('Study preference target must not be a symlink.')
+    try:
+        state_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+        state_stat = os.lstat(state_dir)
+    except OSError as exc:
+        raise ValueError('Study preference directory is unavailable.') from exc
+    if not stat.S_ISDIR(state_stat.st_mode):
+        raise ValueError('Study preference path is not a real directory.')
+    if state_stat.st_uid != os.geteuid():
+        raise ValueError('Study preference directory is not owned by the current user.')
+    os.chmod(state_dir, 0o700)
+    state_dir = state_dir.resolve(strict=True)
+    target = state_dir/target.name
+    if os.path.islink(target):
+        raise ValueError('Study preference target must not be a symlink.')
+
+    tmp_path = None
+    fd = None
+    try:
+        fd, tmp_name = tempfile.mkstemp(dir=state_dir, prefix='.deck.')
+        tmp_path = Path(tmp_name)
+        os.fchmod(fd, 0o600)
+        with os.fdopen(fd, 'w') as f:
+            fd = None
+            f.write(str(name))
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_path, target)
+        tmp_path = None
+    finally:
+        if fd is not None:
+            os.close(fd)
+        if tmp_path is not None:
+            tmp_path.unlink(missing_ok=True)
 
 
 def styled(widget, classes):
@@ -132,8 +177,7 @@ class Study(Gtk.Application):
 
     def change_deck(self,picker,*_):
         self.deck_index = picker.get_selected()
-        self.pref.parent.mkdir(parents=True,exist_ok=True)
-        self.pref.write_text((self.choices[self.deck_index] or NOTE).name)
+        save_deck_preference(self.pref,(self.choices[self.deck_index] or NOTE).name)
         self.active['Topics'] = 0
         self.refresh()
 

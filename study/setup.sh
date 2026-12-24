@@ -5,6 +5,24 @@ umask 077
 study=$(dirname "$(realpath -e -- "$0")")
 vault=$(realpath -e -- "${1:?Pass an existing vault directory}")
 [[ -d "$vault" ]] || { echo "Expected a directory" >&2; exit 1; }
+[[ -O "$vault" ]] || { echo "Vault is not owned by the current user: $vault" >&2; exit 1; }
+projects="$vault/projects"
+note="$projects/asura-study.md"
+if [[ -L "$projects" ]]; then
+    echo "Refusing symlinked vault projects directory: $projects" >&2
+    exit 1
+fi
+if [[ -L "$note" ]]; then
+    echo "Refusing symlinked study note: $note" >&2
+    exit 1
+fi
+if [[ -e "$projects" ]] && [[ -d "$projects" ]]; then
+    canonical_projects=$(realpath -e -- "$projects")
+    [[ "$canonical_projects" == "$vault"/* ]] || {
+        echo "Vault projects directory resolves outside the vault: $projects" >&2
+        exit 1
+    }
+fi
 config="$HOME/.config/asura-study/vault"
 bin="$HOME/.local/bin/asura-study"
 entry="$HOME/.local/share/applications/io.asura.Study.desktop"
@@ -21,7 +39,17 @@ for file in "$bin" "$entry" "$icon"; do
     fi
 done
 /usr/bin/python3 -IB -c 'import gi, cairo; gi.require_version("Gtk", "4.0"); from gi.repository import Gtk'
-mkdir -p "$(dirname "$config")" "$(dirname "$bin")" "$(dirname "$entry")" "$(dirname "$icon")" "$vault/projects"
+mkdir -p "$(dirname "$config")" "$(dirname "$bin")" "$(dirname "$entry")" "$(dirname "$icon")"
+mkdir -p "$vault/projects"
+canonical_projects=$(realpath -e -- "$vault/projects")
+[[ "$canonical_projects" == "$vault"/* ]] || {
+    echo "Vault projects directory resolves outside the vault: $vault/projects" >&2
+    exit 1
+}
+if [[ -L "$vault/projects/asura-study.md" ]]; then
+    echo "Refusing symlinked study note: $vault/projects/asura-study.md" >&2
+    exit 1
+fi
 if [[ ! -e "$config" ]]; then
     (set -C; printf '%s\n' "$vault" > "$config")
 fi
