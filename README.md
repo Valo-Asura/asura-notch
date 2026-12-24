@@ -189,3 +189,7 @@ Enable `"notifications": true` in `~/.gemini/antigravity-cli/settings.json` for 
 - [Omarchy](https://github.com/basecamp/omarchy) provides the shell, bar and widgets that Asura extends. See the [Omarchy license](licenses/omarchy.txt).
 - The crowned skull integrates edge behavior adapted from [Dock-style Bar Auto-hide by arielhernandezmusa](https://github.com/arielhernandezmusa/omarchy-bar-autohide). See its [license](licenses/auto-hide.txt).
 - The flame and butterfly-in-hand line icons were drawn for Asura from visual references. The notification artwork belongs to its respective creator and is separate from the upstream code licenses.
+
+## License
+
+Asura Notch is released under the MIT License. See [LICENSE](LICENSE). Third-party licenses are in [licenses/](licenses/).
