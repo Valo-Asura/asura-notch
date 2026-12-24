@@ -4,6 +4,7 @@
   "name": "Asura Notch",
   "version": "0.1.0-beta.5",
   "author": "Valo-Asura",
+  "license": "MIT",
   "description": "Compact bar, workspace icons and hover dashboard for Omarchy",
   "kinds": [
     "bar"

@@ -188,7 +188,7 @@ Enable `"notifications": true` in `~/.gemini/antigravity-cli/settings.json` for 
 - [Ambxst by Axenide](https://github.com/Axenide/Ambxst) inspired the expanding dashboard, its side tabs and the system monitor.
 - [Omarchy](https://github.com/basecamp/omarchy) provides the shell, bar and widgets that Asura extends. See the [Omarchy license](licenses/omarchy.txt).
 - The crowned skull integrates edge behavior adapted from [Dock-style Bar Auto-hide by arielhernandezmusa](https://github.com/arielhernandezmusa/omarchy-bar-autohide). See its [license](licenses/auto-hide.txt).
-- The flame and butterfly-in-hand line icons were drawn for Asura from visual references. The notification artwork belongs to its respective creator and is separate from the upstream code licenses.
+- The flame and butterfly-in-hand line icons were drawn for Asura from visual references. The notification panel backdrop graphic (`storm.png`) is original minimal vector artwork created for Asura Notch.
 
 ## License
 
