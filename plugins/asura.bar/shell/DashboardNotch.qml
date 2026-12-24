@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import qs.Commons
@@ -16,7 +15,7 @@ Item {
   required property real sideRoom
   property bool opened: false
   property int tab: 0
-  readonly property bool browsing: opened && (tab===1 || tab===4)
+  readonly property bool browsing: opened && (tab===1 || tab===3)
   readonly property int designHeight: 372
   readonly property bool safe: supported && panel.visible && !panel.underFullscreen &&
     !bar.barHidden && !bar.sessionLocked && !panel.dragActive &&
@@ -98,33 +97,57 @@ Item {
       HoverHandler { id: inside; blocking: false }
       PointHandler { id: press }
 
-      // The strip paints both shoulders with the same animated width.
-      // Continue its outline below the strip without painting over the tray.
-      Shape {
+      // The strip paints both flared shoulders with the same animated width.
+      // Continue its outline straight down into the body without a shoulder
+      // bite, and soften only the two lower corners.
+      Rectangle {
+        width: parent.width
+        height: host.height
+        color: host.bar.contourFill
+        opacity: Math.min(1, host.phase * 5)
+      }
+      Canvas {
         id: shape
         anchors.fill: parent
         opacity: Math.min(1, host.phase * 5)
-        preferredRendererType: Shape.CurveRenderer
-        readonly property real radius: Style.space(36) * host.phase
+        readonly property real radius: Math.min(Style.spaceReal(36) * host.phase,
+          Math.max(0, (height - join) / 2), width / 2)
         readonly property real join: host.height - 1
-        ShapePath {
-          strokeColor: host.bar.contourEdge
-          strokeWidth: Style.spaceReal(1.6)
-          fillColor: host.bar.contourFill
-          startX: 0
-          startY: shape.join
-          PathLine { x: 0; y: shape.height - shape.radius }
-          PathQuad { controlX: 0; controlY: shape.height; x: shape.radius; y: shape.height }
-          PathLine { x: shape.width - shape.radius; y: shape.height }
-          PathQuad { controlX: shape.width; controlY: shape.height; x: shape.width; y: shape.height - shape.radius }
-          PathLine { x: shape.width; y: shape.join }
+        readonly property color fill: host.bar.contourFill
+        readonly property color edge: host.bar.contourEdge
+        onWidthChanged: requestPaint()
+        onHeightChanged: requestPaint()
+        onRadiusChanged: requestPaint()
+        onJoinChanged: requestPaint()
+        onFillChanged: requestPaint()
+        onEdgeChanged: requestPaint()
+        onVisibleChanged: if (visible) requestPaint()
+        onPaint: {
+          const c = getContext("2d")
+          c.reset()
+          const w = width
+          const h = height
+          const r = radius
+          function trace() {
+            c.moveTo(0, shape.join)
+            c.lineTo(0, h - r)
+            c.quadraticCurveTo(0, h, r, h)
+            c.lineTo(w - r, h)
+            c.quadraticCurveTo(w, h, w, h - r)
+            c.lineTo(w, shape.join)
+          }
+          c.beginPath()
+          trace()
+          c.fillStyle = shape.fill
+          c.fill()
+          c.beginPath()
+          trace()
+          c.lineWidth = Style.spaceReal(1.6)
+          c.strokeStyle = shape.edge
+          c.lineCap = "round"
+          c.lineJoin = "round"
+          c.stroke()
         }
-      }
-      Rectangle {
-        width: parent.width
-        height: shape.join + 1
-        color: host.bar.contourFill
-        opacity: Math.min(1, host.phase * 5)
       }
       Item {
         y: host.lip

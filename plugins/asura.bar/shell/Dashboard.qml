@@ -7,18 +7,16 @@ Item {
   implicitWidth: 926; implicitHeight: island.designHeight
   readonly property int tab: island.tab
   readonly property var bar: island.bar
-  readonly property var feed: bar.assistantFeed
-  readonly property var pages: [homePage, wallpapersPage, systemPage, assistantPage, focusPage]
+  readonly property var pages: [homePage, wallpapersPage, systemPage, focusPage]
   Rectangle { x: 68; y: 6; width: 1; height: dash.height-22; color: "#403733" }
   Column {
     x: 12; y: 6; spacing: 9
     Repeater {
       model: [
         {icon:"flame.svg", title:"Dashboard"},
-        {icon:"landscape.svg", title:"Wallpapers"},
-        {icon:"monitor.svg", title:"System"},
-        {icon:"butterfly.svg", title:"AI token and API telemetry"},
-        {icon:"stopwatch.svg", title:"Focus and to-do"}
+        {icon:"palette.svg", title:"Wallpapers"},
+        {icon:"heartbeat.svg", title:"System"},
+        {icon:"timer.svg", title:"Focus and to-do"}
       ]
       RailIcon {
         required property var modelData
@@ -26,14 +24,13 @@ Item {
         chosen: index===dash.tab
         label: modelData.title
         icon: modelData.icon
-        alert: index===3 && dash.feed.unread && !dash.bar.dndActive
         onInvoked: dash.island.tab=index
       }
     }
   }
   RailIcon {
     x: 12; y: dash.height-63
-    icon: "study.svg"; label: "Open Asura Study"; chosen: false
+    icon: "book-open.svg"; label: "Open Asura Study"; chosen: false
     onInvoked: dash.island.launch("asura-study")
   }
   Loader {
@@ -47,5 +44,4 @@ Item {
   Component { id: wallpapersPage; Wallpapers { bar: dash.bar; island: dash.island } }
   Component { id: systemPage; SystemPage { island: dash.island } }
   Component { id: focusPage; FocusPage { island: dash.island } }
-  Component { id: assistantPage; TelemetryPage { island: dash.island } }
 }

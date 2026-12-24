@@ -71,6 +71,7 @@ class Study(Gtk.Application):
             self.deck_index = next((i for i,d in enumerate(self.choices) if (d or NOTE).name==saved),0)
         self.flipped = False
         self.started = None
+        self.close_dialog = None
         self.gym_minutes = {}
         self.plans = {}
         self.syncing = False
@@ -137,13 +138,73 @@ class Study(Gtk.Application):
         self.refresh()
 
     def closing(self,*args):
-        if self.started:
-            self.study()
-        return bool(self.started)
+        if self.started is None:
+            return False
+        if self.finish_session():
+            return False
+        self.show_close_dialog()
+        return True
+
+    def finish_session(self):
+        if self.started is None:
+            return True
+        minutes = int((time.monotonic()-self.started)//60)
+        if minutes:
+            try:
+                Notebook().record(minutes)
+            except (OSError,ValueError):
+                self.info.set_label('Could not save timer. Check the study note and try again.')
+                return False
+        self.started = None
+        self.timer.set_label('Start study')
+        self.refresh()
+        return True
+
+    def dismiss_close_dialog(self):
+        dialog = getattr(self,'close_dialog',None)
+        self.close_dialog = None
+        if dialog is not None:
+            dialog.close()
+
+    def discard_close(self):
+        self.dismiss_close_dialog()
+        self.started = None
+        self.timer.set_label('Start study')
+        self.win.close()
+
+    def retry_close(self,status=None):
+        if self.finish_session():
+            self.dismiss_close_dialog()
+            self.win.close()
+        elif status is not None:
+            status.set_label('Still could not save. Check the study note, then retry or discard.')
+
+    def show_close_dialog(self):
+        existing = getattr(self,'close_dialog',None)
+        if existing is not None:
+            existing.present()
+            return
+        dialog = Gtk.Window(transient_for=self.win,title='Unsaved study session',modal=True,resizable=False)
+        self.close_dialog = dialog
+        dialog.connect('close-request',self._close_dialog_closed)
+        status = label('Could not save your study session. Check the study note, then retry or discard.','small')
+        status.set_wrap(True)
+        status.set_max_width_chars(48)
+        retry = lambda: self.retry_close(status)
+        dialog.set_child(box(label('Unsaved session','title'),status,
+            box(button('Keep editing',dialog.close),label('',expand=True),
+                button('Discard and close',self.discard_close),
+                button('Retry and close',retry,'primary')),
+            vertical=True,css='panel',gap=10))
+        dialog.present()
+
+    def _close_dialog_closed(self,*args):
+        self.close_dialog = None
+        return False
 
     def tick(self):
         self.refresh()
-        if self.started:
+        if self.started is not None:
             seconds = int(time.monotonic()-self.started)
             self.timer.set_label(f'Stop  {seconds//60:02}:{seconds%60:02}')
         if self.day != dt.date.today():
@@ -158,16 +219,7 @@ class Study(Gtk.Application):
             self.started = time.monotonic()
             self.timer.set_label('Stop  00:00')
         else:
-            minutes = int((time.monotonic()-self.started)//60)
-            if minutes:
-                try:
-                    Notebook().record(minutes)
-                except (OSError,ValueError):
-                    self.info.set_label('Could not save timer. Check the study note and try again.')
-                    return
-            self.started = None
-            self.timer.set_label('Start study')
-            self.refresh()
+            self.finish_session()
 
     def refresh(self):
         try:
@@ -204,13 +256,15 @@ class Study(Gtk.Application):
         self.render()
 
     def toggle(self,group,i):
+        was_done = self.note.rows[group][i]['done']
         try:
             self.note.toggle(group,i)
         except (OSError,ValueError):
             self.refresh()
             self.info.set_label('Note changed or unavailable. Try that checkbox again.')
             return
-        if self.note.rows[group][i]['done']:
+        # Completing advances in refresh(); reopening returns to the reopened row.
+        if was_done:
             self.active[group] = i
         self.refresh()
 

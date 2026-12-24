@@ -1,16 +1,34 @@
 import QtQuick
 import qs.Commons as Commons
+import "CalendarLogic.js" as Calendar
 
 Rectangle {
   id: calendar
   required property var strings
   property date today: new Date()
   property date month: new Date(today.getFullYear(), today.getMonth(), 1, 12)
+  readonly property real nextMidnightIn: Calendar.nextMidnightDelay(today, new Date())
   readonly property var locale: Qt.locale(Commons.I18n.formatLocale)
   readonly property int offset: (month.getDay() + 6) % 7
   readonly property bool thisMonth: today.getFullYear() === month.getFullYear() && today.getMonth() === month.getMonth()
   readonly property int todayIndex: thisMonth ? offset + today.getDate() - 1 : -1
   function shift(n) { month = new Date(month.getFullYear(), month.getMonth() + n, 1, 12) }
+  function refreshToday(now) {
+    now = now || new Date()
+    month = Calendar.rolledMonth(today, month, now)
+    today = now
+  }
+  Timer {
+    id: midnight
+    interval: calendar.nextMidnightIn
+    running: true
+    repeat: false
+    onTriggered: {
+      calendar.refreshToday()
+      interval = calendar.nextMidnightIn
+      restart()
+    }
+  }
   radius: 24
   color: "#151517"
   border.color: "#2d2c2a"

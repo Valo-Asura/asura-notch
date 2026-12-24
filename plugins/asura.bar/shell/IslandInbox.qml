@@ -60,7 +60,7 @@ Rectangle {
     x: parent.width - 111; y: 5; width: 32; height: 32; radius: 16
     surface: "#171719"; glyphSize: 17; ink: accent
     glyph: "󰆴"; label: "Clear all notifications"
-    onInvoked: inbox.bar.clearInbox(false)
+    onInvoked: inbox.bar.clearInbox()
   }
   Brand {
     x: 6; y: 44; width: parent.width-12; height: parent.height-51

@@ -5,7 +5,6 @@ Rectangle {
   required property string icon
   required property string label
   required property bool chosen
-  property bool alert: false
   signal invoked()
   width: 48; height: 48; radius: 17
   color: chosen ? "#ed9070" : hover.hovered ? "#56413a" : "#2b292b"
@@ -22,10 +21,6 @@ Rectangle {
       opacity: button.chosen || hover.hovered ? 1 : .82
       fillMode: Image.PreserveAspectFit; smooth: true; mipmap: true
     }
-  }
-  Rectangle {
-    x: 37; y: -1; width: 12; height: 12; radius: 6; color: "#ff8a62"
-    visible: button.alert; border.width: 2; border.color: "#171719"
   }
   Accessible.name: label
   Accessible.role: Accessible.Button

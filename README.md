@@ -2,7 +2,7 @@
 
 A hover dashboard for the Omarchy top bar, with a Focus timer and an optional standalone study app.
 
-[Install](#install-on-omarchy) · [Focus](#focus-and-to-do) · [Study setup](#asura-study) · [AI telemetry](#ai-telemetry) · [Rollback](#updates-and-rollback) · [Maintainer handover](HANDOVER.md)
+[Install](#install-on-omarchy) · [Dashboard](#controls) · [Focus](#focus-and-to-do) · [Study setup](#asura-study) · [Rollback](#updates-and-rollback) · [Maintainer handover](HANDOVER.md)
 
 > [!WARNING]
 > **EXTREMELY IN BETA**
@@ -10,7 +10,7 @@ A hover dashboard for the Omarchy top bar, with a Focus timer and an optional st
 
 Hover over the clock for playback, a calendar, notifications and quick controls. Left-click the crowned skull to pin or hide the bar. The stopwatch opens Focus and the book opens Asura Study.
 
-**New in Beta 5** — The butterfly now shows AI usage. The standalone study window reads Markdown decks, remembers the selected deck and advances after completion. The old control center and its two launch buttons have been removed. Brightness, volume and microphone controls remain available.
+**New in Beta 5** — The dashboard rail uses Phosphor Bold icons and smooth shoulders with rounded lower corners. The standalone study window reads Markdown decks, remembers the selected deck and advances after completion. The old control center and its two launch buttons have been removed. Brightness, volume and microphone controls remain available.
 
 All screenshots use demonstration data. The example artwork, tasks, usage counters and weekly chart are illustrative.
 
@@ -30,7 +30,7 @@ omarchy plugin add https://github.com/Valo-Asura/asura-notch.git --enable
 
 If you need to reposition the bar, run `omarchy bar position top`. For the transparent gaps in the screenshots use `omarchy bar background none`. Check the result with `omarchy-shell asura.bar status`.
 
-The installer discovers one bar named `asura.bar`. The bundled workspace component styles the stock workspace slot. The stock power widget works as is. There is no need to copy widget directories or replace your shell configuration. The Study launcher and agent notification helper each have an optional setup below.
+The installer discovers one bar named `asura.bar`. The bundled workspace component styles the stock workspace slot. The stock power widget works as is. There is no need to copy widget directories or replace your shell configuration. The Study launcher has an optional setup below.
 
 **Already using the manual beta?** The installer refuses to overwrite an existing `asura.bar`. Back up your manual copy, switch to the built-in bar with `omarchy plugin disable asura.bar`, then move the old `asura.bar` folder outside the plugins directory. Keep any separate workspace and power plugins your layout still references. Run `omarchy-shell shell rescanPlugins` and use the install command above.
 
@@ -48,23 +48,23 @@ The installer discovers one bar named `asura.bar`. The bundled workspace compone
 | Left-click the crowned skull | Toggle auto-hide. Red-orange hides the bar on occupied workspaces. White keeps it pinned. |
 | Right-click or middle-click the skull | Open the Omarchy menu or launch a terminal. |
 | Touch the top edge with the pointer | Reveal the hidden bar. Empty workspaces keep the bar visible. |
-| Flame, landscape, monitor and butterfly | Open the dashboard, wallpaper browser, system monitor and AI telemetry. |
+| Flame, palette, heartbeat and timer | Open the dashboard, wallpaper browser, system monitor and Focus timer. |
 | Arrow keys, Home, End, Page Up and Page Down | Browse the carousel. You can also use the wheel, swipe, drag the cards or click a side preview. |
 | Enter, Backspace and Escape | Open a folder or apply the preview, go up a folder, or return to the dashboard. |
 | Trash button in Notifications | Dismiss live notifications and hide older items in this view. |
-| Stopwatch | Set a timer, select a task or review the archive. |
+| Timer | Set a timer, select a task or review the archive. |
 | Book | Open the standalone [Asura Study](#asura-study) widget after setup. |
 
 The carousel opens at your current background on first use. Applying a wallpaper saves its path locally in `~/.local/state/omarchy/asura-notch.json`. Browsing or a failed change leaves the last successful selection intact. If the directory disappears, the picker falls back to the theme collection. The picker reads one directory at a time and supports PNG, JPEG, WebP, BMP and AVIF where Qt has a decoder.
 
-Opening the butterfly tab acknowledges the unread alert. Omarchy retains its own notification history. The notch briefly shows **Needs you** or **Finished** for recognized alerts and respects Do Not Disturb. It cannot approve actions.
+The Dashboard includes notifications and history, Do Not Disturb, screen recording, reminders, caffeine, media playback, volume and microphone controls, a calendar, weather and quick controls.
 
 ## Focus and to-do
 
-Hover over the clock and choose the **stopwatch**. Click the timer face or its gear to set custom focus, break and long-break durations. Enter minutes or `MM:SS`. The defaults are 25, 5 and 15 minutes. Changing the current interval length resets it.
+Hover over the clock and choose the **timer**. Click the timer face or its gear to set custom focus, break and long-break durations. Enter minutes or `MM:SS`. The defaults are 25, 5 and 15 minutes. Changing the current interval length resets it.
 
 - Use reset, play/pause and skip below the ring. Start the next interval when ready. Four completed focus rounds earn a long break. Skipping a focus interval does not add a round.
-- The collapsed notch shows the countdown in place of uptime. A new AI alert briefly takes priority. Finishing an interval shows a notice and respects Do Not Disturb.
+- The collapsed notch shows the countdown in place of uptime. Finishing an interval shows a notice and respects Do Not Disturb.
 - Type a task and press Enter or **+**. Optional due dates use `DD-MM-YYYY` and local time uses `HH:MM`. A time alone means today and a date alone means 23:59. Deadlines are labels in the list.
 - Click the task name to focus on it. Check it off, edit with the pencil, or archive it. Use the broom to clear completed tasks. Undo is available for eight seconds after clearing or deleting.
 - Tasks, timer settings and the running deadline stay local in `~/.local/state/omarchy/asura-focus/state.json`. This file contains task text. Keep it private.
@@ -119,14 +119,6 @@ If you already use [openGym](https://github.com/DuarteSantos8/openGym/blob/main/
 
 The widget reads the feed every five minutes while open, keeps workout summaries in memory and stores the link in the keyring. **Disconnect** removes the stored link. The plugin does not install a server or open a network port.
 
-## AI telemetry
-
-![Demonstration provider meters, daily spend, latency and configured MCP servers](screenshots/telemetry.png)
-
-The butterfly reads local Omarchy summaries for Claude, Antigravity and Codex. Meters use the reported provider windows. Without billing data, the left card shows today’s tokens and the limit for the busiest provider with a known window. MCP names come from enabled Codex configuration. A listed server may be offline.
-
-An optional local gateway can supply `~/.local/state/omarchy/asura-telemetry.json`. Use an ISO timestamp in `updatedAt` and numeric fields `dailyUSD`, `capUSD`, `cachePercent`, `localTPS`, `cloudMs` and `errors`. Gateway readings expire after five minutes. Missing readings are marked unavailable. Keep API keys out of this file.
-
 ## Wallpaper and system panels
 
 ![Compact wallpaper carousel with five overlapping previews](screenshots/wallpapers.png)
@@ -137,58 +129,13 @@ An optional local gateway can supply `~/.local/state/omarchy/asura-telemetry.jso
 
 Install btop for the monitor shortcut and CLIamp for the music shortcut. Nerd Font symbols, Noto Sans Devanagari and Noto Sans CJK JP provide the icons and lettering. GPU and temperature readings depend on hardware support. The dashboard currently uses English labels.
 
-## Optional agent notifications
-
-The alert indicator reads local Omarchy notifications. The helper below sends fixed messages without forwarding prompts, commands or responses. Native app notifications may contain more detail. Allow desktop notifications in the apps you use.
-
-```bash
-install -Dm700 "$HOME/.config/omarchy/plugins/asura.bar/tools/asura-alert" "$HOME/.local/bin/asura-alert"
-~/.local/bin/asura-alert codex-permission
-~/.local/bin/asura-alert antigravity-done </dev/null
-```
-
-Merge settings into existing files, preserving any existing hooks. Review the helper before trusting it. Start fresh sessions after changing agent settings.
-
-### Codex
-
-For [turn completion](https://developers.openai.com/codex/config-reference/), put this top-level entry before any table in `~/.codex/config.toml`. Substitute the absolute path printed by `realpath ~/.local/bin/asura-alert`. If you use an existing notify command, integrate the helper with it first.
-
-```toml
-notify = ["/absolute/path/to/asura-alert", "codex-done"]
-```
-
-For [permission requests](https://developers.openai.com/codex/hooks/), merge this entry into `~/.codex/hooks.json`. Review the new hook in Codex if prompted.
-
-```json
-{
-  "hooks": {
-    "PermissionRequest": [
-      {"hooks": [{"type": "command", "command": "\"$HOME/.local/bin/asura-alert\" codex-permission", "timeout": 5}]}
-    ]
-  }
-}
-```
-
-### Antigravity
-
-Enable `"notifications": true` in `~/.gemini/antigravity-cli/settings.json` for [CLI notifications](https://antigravity.google/docs/cli/reference/). Permission alerts rely on native notifications. For [Stop events](https://antigravity.google/docs/hooks/), merge this group into `~/.gemini/config/hooks.json`. The bridge skips events identified as CLI events to reduce duplicate alerts.
-
-```json
-{
-  "asura-notch": {
-    "Stop": [
-      {"type": "command", "command": "\"$HOME/.local/bin/asura-alert\" antigravity-done", "timeout": 5}
-    ]
-  }
-}
-```
-
 ## Inspiration and credits
 
-- [Ambxst by Axenide](https://github.com/Axenide/Ambxst) inspired the expanding dashboard, its side tabs and the system monitor.
+- [Ambxst by Axenide](https://github.com/Axenide/Ambxst) inspired the expanding dashboard, its side tabs, the Phosphor Bold rail icons and the system monitor.
+- [Phosphor Icons](https://phosphoricons.com/) provides the palette, heartbeat, timer and open-book rail icons under the MIT license. See the [license](licenses/phosphor.txt).
 - [Omarchy](https://github.com/basecamp/omarchy) provides the shell, bar and widgets that Asura extends. See the [Omarchy license](licenses/omarchy.txt).
 - The crowned skull integrates edge behavior adapted from [Dock-style Bar Auto-hide by arielhernandezmusa](https://github.com/arielhernandezmusa/omarchy-bar-autohide). See its [license](licenses/auto-hide.txt).
-- The flame and butterfly-in-hand line icons were drawn for Asura from visual references. The notification panel backdrop graphic (`storm.png`) is original minimal vector artwork created for Asura Notch.
+- The flame and study line icons were drawn for Asura from visual references. The notification panel backdrop graphic (`storm.png`) is original minimal vector artwork created for Asura Notch.
 
 ## License
 

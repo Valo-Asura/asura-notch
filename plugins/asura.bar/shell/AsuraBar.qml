@@ -137,6 +137,7 @@ Item {
   readonly property int pillRadius: Style.space(10)
   readonly property int pillHeight: root.barSize + Style.space(3)
   readonly property int pillOuterHeight: root.pillHeight + Style.space(10)
+  readonly property int compactRightIconSlot: Style.space(22)
   readonly property var notificationService: root.shell ? root.shell.firstPartyServiceFor("omarchy.notifications") : null
   readonly property bool dndActive: notificationService ? !!notificationService.doNotDisturb : false
 
@@ -173,12 +174,10 @@ Item {
     onLoadFailed: nextMinute.restart()
   }
   Timer { id: nextMinute; interval: 60000; onTriggered: bootTime.reload() }
-  // Expose only the count and timestamp while the assistant tab is closed.
   property bool skullAuto: false
   property real generalCutoff: 0
-  property real aiCutoff: 0
   function savePreferences() {
-    preferences.setText(JSON.stringify({autoHide:skullAuto, cleared:generalCutoff, aiCleared:aiCutoff, lastWallpaper:lastWallpaper}))
+    preferences.setText(JSON.stringify({autoHide:skullAuto, cleared:generalCutoff, lastWallpaper:lastWallpaper}))
   }
   FileView {
     id: preferences
@@ -190,26 +189,19 @@ Item {
         const saved = JSON.parse(text())
         root.skullAuto = saved.autoHide === true
         root.generalCutoff = Number(saved.cleared) || 0
-        root.aiCutoff = Number(saved.aiCleared) || 0
         if (typeof saved.lastWallpaper === "string" && saved.lastWallpaper.startsWith("/"))
           root.lastWallpaper = saved.lastWallpaper
       } catch (err) {}
     }
   }
   function toggleAutoHide() { skullAuto = !skullAuto; savePreferences() }
-  function clearInbox(ai) {
-    if (ai) root.aiCutoff = Date.now()/1000
-    else {
-      root.generalCutoff = Date.now()/1000
-      root.run("omarchy-shell notifications dismissAll")
-    }
-    if (ai) { aiFeed.seen = aiFeed.newest; aiFeed.expire() }
+  function clearInbox() {
+    root.generalCutoff = Date.now()/1000
+    root.run("omarchy-shell notifications dismissAll")
     savePreferences()
   }
   readonly property var focusStore: focusSessions
   FocusStore { id: focusSessions; bar: root }
-  readonly property var assistantFeed: aiFeed
-  AssistantFeed { id: aiFeed; bar: root }
   property string lastWallpaper: ""
   property string wallpaperMessage: ""
   readonly property bool applyingPaper: setPaper.running
@@ -2496,20 +2488,21 @@ Item {
           }
         }
 
-        // Right: Pill A (System & hardware status) + Pill B (Agents, Bell, Power)
+        // Right: compact status groups, separated from the action controls.
+        // Codex 2026-12-23: tighten the right cluster and add its group divider.
         RowLayout {
           id: rightModules
           opacity: island.sideOpacity
           enabled: opacity > 0
           anchors.right: parent.right
-          anchors.rightMargin: horizRoot.sculpted ? Style.space(15) : Style.space(7)
+          anchors.rightMargin: horizRoot.sculpted ? Style.space(10) : Style.space(7)
           anchors.verticalCenter: parent.verticalCenter
-          spacing: Style.space(6)
+          spacing: Style.space(2)
 
           Rectangle {
             id: rightStatusPill
             visible: rightStatusModules.keys.length > 0
-            implicitWidth: rightStatusModules.implicitWidth + Style.space(8)
+            implicitWidth: rightStatusModules.implicitWidth + Style.space(4)
             implicitHeight: root.pillHeight
             radius: root.pillRadius
             color: horizRoot.sculpted ? "transparent" : root.pillColor
@@ -2527,7 +2520,7 @@ Item {
           Row {
             id: levelRow
             visible: root.contoured
-            spacing: Style.space(3)
+            spacing: Style.space(2)
             ModuleList {
               keys: root.layoutWidgets.sections.right.filter(function(k) { return root.isLevelKey(k) && root.entryId(root.layoutWidgets.entries[k]) === "omarchy.audio" })
               region: "right"
@@ -2535,16 +2528,6 @@ Item {
               window: barWindow
               pool: horizontalPool
               anchors.verticalCenter: parent.verticalCenter
-            }
-            Text {
-              visible: root.contoured && horizRoot.width >= Style.space(1240) && root.defaultAudioSink && !!root.defaultAudioSink.audio
-              textFormat: Text.PlainText
-              text: !root.defaultAudioSink || !root.defaultAudioSink.audio ? "" : Commons.I18n.formatNumber(root.defaultAudioSink.audio.muted ? 0 : Math.round(root.defaultAudioSink.audio.volume * 100)) + "%"
-              font.family: "Adwaita Sans"
-              font.pixelSize: Style.font.body
-              color: root.barForeground
-              anchors.verticalCenter: parent.verticalCenter
-              TapHandler { onTapped: root.run("omarchy-shell shell toggle omarchy.audio") }
             }
             ModuleList {
               keys: root.layoutWidgets.sections.right.filter(function(k) { return root.isLevelKey(k) && root.entryId(root.layoutWidgets.entries[k]) !== "omarchy.audio" })
@@ -2556,9 +2539,22 @@ Item {
             }
           }
 
+          Text {
+            // A compact "|" divider between the status and action groups.
+            text: "|"
+            font.family: "Adwaita Sans"
+            font.pixelSize: Style.font.body
+            color: Util.alpha(root.barForeground, 0.58)
+            Layout.minimumWidth: Style.space(8)
+            Layout.preferredWidth: Style.space(8)
+            Layout.alignment: Qt.AlignVCenter
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+          }
+
           Rectangle {
             id: rightActionPill
-            implicitWidth: rightActionRow.implicitWidth + Style.space(8)
+            implicitWidth: rightActionRow.implicitWidth + Style.space(4)
             implicitHeight: root.pillHeight
             radius: root.pillRadius
             color: horizRoot.sculpted ? "transparent" : root.pillColor
@@ -2988,9 +2984,9 @@ Item {
     // Measure the unelided string independently of the laid-out label.
     TextMetrics {
       id: captionMetrics
-      text: (root.sessionLocked ? root.uptimeLabel : aiFeed.flash ? aiFeed.notice :
+      text: (root.sessionLocked ? root.uptimeLabel :
              focusSessions.pulse ? focusSessions.notice : focusSessions.started ? focusSessions.caption :
-             aiFeed.unread && !root.dndActive ? aiFeed.notice : root.uptimeLabel) + "  |"
+             root.uptimeLabel) + "  |"
       font.family: "Adwaita Sans"
       font.pixelSize: Style.font.body
     }
@@ -3006,15 +3002,7 @@ Item {
       maximumLineCount: 1
       font.family: "Adwaita Sans"
       font.pixelSize: Style.font.body
-      color: (aiFeed.unread && !root.dndActive) || focusSessions.started || focusSessions.pulse ? "#ffa27d" : "#aaa395"
-    }
-
-    Rectangle {
-      visible: sections.captionWidth > 0 && aiFeed.unread && !root.dndActive
-      width: Style.space(6); height: width; radius: width/2
-      x: sections.contentLeft - Style.space(10)
-      y: Math.round((sections.height - height)/2)
-      color: "#ed9875"
+      color: focusSessions.started || focusSessions.pulse ? "#ffa27d" : "#aaa395"
     }
 
     // Flared shoulders meet the screen edge without a horizontal seam.
@@ -3497,6 +3485,7 @@ Item {
       fixedEdge = owner.fixedEdge
       inTraySection = owner.region === "tray"
       placed = true
+      Qt.callLater(injectProps)
     }
     // One no slot takes up again by the time the update is over, as one in
     // the tray's drawer while the tray is off the bar, is unloaded rather
@@ -3560,6 +3549,17 @@ Item {
     function injectProps() {
       var target = activeItem
       if (!target) return
+      // Shrink only the slot; BarIconButton keeps its icon size, and the
+      // binding restores the Omarchy size if the widget leaves the right.
+      if (owner && owner.region === "right" && target.children) {
+        for (var i = 0; i < target.children.length; i++) {
+          var button = target.children[i]
+          if (!button || !("slotSize" in button) || Math.abs(button.slotSize - Style.bar.iconSlot) > 0.1) continue
+          button.slotSize = Qt.binding(function() {
+            return host.owner && host.owner.region === "right" ? root.compactRightIconSlot : Style.bar.iconSlot
+          })
+        }
+      }
       // Ahead of bar: a widget can start laying itself out the moment it has
       // a bar, as the indicators do by reporting which are already active.
       if ("fixedEdge" in target) target.fixedEdge = fixedEdge
