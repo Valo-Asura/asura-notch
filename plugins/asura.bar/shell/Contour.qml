@@ -32,10 +32,13 @@ Canvas {
       const r = Math.min(Style.space(39), dx / 2)
       const y = b - (b - lip) * Math.min(1, dx / Style.space(56))
       c.lineTo(x1, b)
-      const dip = curve.bend
-      c.bezierCurveTo(x1 + r * .55 * (leftSide ? 1 : 1 - dip), b, x1 + r * .45, y, x1 + r, y)
+      // Closed: flat tangent at the notch wall. Open: vertical tangent, so the
+      // shoulder runs smoothly into the popup side without a kink.
+      const flat = r * .55 * (1 - curve.bend)
+      const drop = (b - y) * .55 * curve.bend
+      c.bezierCurveTo(x1 + (leftSide ? r * .55 : flat), leftSide ? b : b - drop, x1 + r * .45, y, x1 + r, y)
       c.lineTo(x2 - r, y)
-      c.bezierCurveTo(x2 - r * .45, y, x2 - r * .55 * (leftSide ? 1 - dip : 1), b, x2, b)
+      c.bezierCurveTo(x2 - r * .45, y, x2 - (leftSide ? flat : r * .55), leftSide ? b - drop : b, x2, b)
     }
     c.beginPath()
     c.moveTo(-2, b)
