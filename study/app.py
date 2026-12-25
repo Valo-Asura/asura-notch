@@ -18,13 +18,16 @@ import gym
 from model import NOTE, Notebook, StudyBook, GROUPS, advance, decks, next_deck
 from urllib.parse import quote
 
+# Directory containing this script (study/) and palette used by Cairo charts/diagrams.
 ROOT = Path(__file__).resolve().parent
 COLORS = ['#8fd29d','#f19c67','#c495e8','#86b2fa']
 
 
+# Save the selected deck filename atomically inside a verified, private (0700) state directory.
 def save_deck_preference(target, name):
     target = Path(target)
     state_dir = target.parent
+    # Refuse symlinks anywhere along the directory chain or on the target file itself.
     for path in (state_dir, *state_dir.parents):
         if os.path.islink(path):
             raise ValueError('Study preference path must not contain symlinks.')
@@ -39,12 +42,14 @@ def save_deck_preference(target, name):
         raise ValueError('Study preference path is not a real directory.')
     if state_stat.st_uid != os.geteuid():
         raise ValueError('Study preference directory is not owned by the current user.')
+    # Tighten an existing directory to owner-only access (rwx------).
     os.chmod(state_dir, 0o700)
     state_dir = state_dir.resolve(strict=True)
     target = state_dir/target.name
     if os.path.islink(target):
         raise ValueError('Study preference target must not be a symlink.')
 
+    # Write via a 0600 temp file, fsync to disk, and replace atomically so readers never see partial data.
     tmp_path = None
     fd = None
     try:
@@ -65,12 +70,16 @@ def save_deck_preference(target, name):
             tmp_path.unlink(missing_ok=True)
 
 
+# --- Small GTK 4 widget helpers ---
+
+# Apply one or more space-separated CSS classes from style.css.
 def styled(widget, classes):
     for name in classes.split():
         widget.add_css_class(name)
     return widget
 
 
+# Build a horizontal or vertical Gtk.Box and append all children.
 def box(*children, vertical=False, gap=6, css=''):
     b = styled(Gtk.Box(orientation=Gtk.Orientation.VERTICAL if vertical else Gtk.Orientation.HORIZONTAL,
                        spacing=gap), css)
@@ -79,6 +88,7 @@ def box(*children, vertical=False, gap=6, css=''):
     return b
 
 
+# Create a left-aligned Gtk.Label; when expand=True, ellipsize instead of stretching the layout.
 def label(text, css='', expand=False):
     w = styled(Gtk.Label(label=text, xalign=0, hexpand=expand), css)
     if expand:
@@ -87,6 +97,7 @@ def label(text, css='', expand=False):
     return w
 
 
+# Create a vertically centered Gtk.Button wired to a zero-arg callback.
 def button(text, fn, css='', tip=''):
     b = styled(Gtk.Button(label=text, valign=Gtk.Align.CENTER), css)
     b.connect('clicked',lambda *_:fn())
@@ -95,26 +106,32 @@ def button(text, fn, css='', tip=''):
     return b
 
 
+# Remove all child widgets from a GTK 4 container before re-rendering.
 def clear(parent):
     while child := parent.get_first_child():
         parent.remove(child)
 
 
+# Convert "#rrggbb" hex color into normalized (0..1) RGB for Cairo.
 def ink(ctx, hexcode):
     ctx.set_source_rgb(*(int(hexcode[i:i+2],16)/255 for i in (1,3,5)))
 
 
+# Main GTK 4 application window for flashcards, DSA queue, study timer, and openGym stats.
 class Study(Gtk.Application):
     def __init__(self):
         super().__init__(application_id='io.asura.Study')
+        # Active row index per group ('Topics' and 'DSA').
         self.active = {}
         self.choices = decks()
         self.pref = Path.home()/'.local/state/asura-study/deck'
         self.deck_index = 0
+        # Restore the last selected deck if it still exists in the discovered list.
         if self.pref.is_file():
             saved = self.pref.read_text().strip()
             self.deck_index = next((i for i,d in enumerate(self.choices) if (d or NOTE).name==saved),0)
         self.flipped = False
+        # Monotonic start timestamp while the study timer is running (None when stopped).
         self.started = None
         self.close_dialog = None
         self.gym_minutes = {}
@@ -124,6 +141,7 @@ class Study(Gtk.Application):
         self.gym_status = 'Connect openGym'
         self.day = dt.date.today()
 
+    # Build the borderless window, load CSS, render initial data, and start periodic timers.
     def do_activate(self):
         if self.get_active_window():
             self.get_active_window().present()
@@ -135,6 +153,7 @@ class Study(Gtk.Application):
         self.win.set_default_size(904,564)
         self.win.connect('close-request', self.closing)
         self.info = label('ASURA     /     STUDY', 'head', True)
+        # WindowHandle makes the top header bar draggable even without window decorations.
         handle = Gtk.WindowHandle()
         terms = {'sql':'SQL', 'ui':'UI', 'http':'HTTP', 'javascript':'JavaScript', 'and':'and'}
         names = [' '.join(terms.get(word,word.title()) for word in p.stem.split('-'))
@@ -167,20 +186,24 @@ class Study(Gtk.Application):
         self.refresh()
         self.win.present()
         self.sync()
+        # Tick UI every 1 s (file reload + timer + midnight rollover) and sync openGym every 5 min.
         GLib.timeout_add_seconds(1,self.tick)
         GLib.timeout_add_seconds(300,self.sync)
 
+    # Open the active deck (or `path`) inside Obsidian using its obsidian:// URI handler.
     def obsidian(self, path=None):
         note = path or self.choices[self.deck_index] or NOTE
         target = quote(str(note.resolve()), safe='')
         Gio.AppInfo.launch_default_for_uri('obsidian://open?path='+target,None)
 
+    # Handle deck dropdown selection, persist choice atomically, and reset to the first topic.
     def change_deck(self,picker,*_):
         self.deck_index = picker.get_selected()
         save_deck_preference(self.pref,(self.choices[self.deck_index] or NOTE).name)
         self.active['Topics'] = 0
         self.refresh()
 
+    # Window close hook: save a running study session first; block close with retry/discard if saving fails.
     def closing(self,*args):
         if self.started is None:
             return False
@@ -189,6 +212,7 @@ class Study(Gtk.Application):
         self.show_close_dialog()
         return True
 
+    # Stop the timer and record whole elapsed minutes into the base study note.
     def finish_session(self):
         if self.started is None:
             return True
@@ -223,6 +247,7 @@ class Study(Gtk.Application):
         elif status is not None:
             status.set_label('Still could not save. Check the study note, then retry or discard.')
 
+    # Modal fallback dialog shown only if saving the running session fails during window close.
     def show_close_dialog(self):
         existing = getattr(self,'close_dialog',None)
         if existing is not None:
@@ -246,6 +271,7 @@ class Study(Gtk.Application):
         self.close_dialog = None
         return False
 
+    # 1-second heartbeat: watch for external Obsidian edits, update stopwatch text, handle midnight rollover.
     def tick(self):
         self.refresh()
         if self.started is not None:
@@ -265,15 +291,18 @@ class Study(Gtk.Application):
         else:
             self.finish_session()
 
+    # Reload Markdown notes from disk; auto-advance deck when the final topic is completed.
     def refresh(self):
         try:
             note = StudyBook(self.choices[self.deck_index])
         except (OSError,ValueError):
             self.info.set_label('Study note unavailable. Check projects/asura-study.md')
             return
+        # Skip re-rendering if neither the deck file nor the base note changed.
         if self.note and self.note.source == note.source:
             return
         switched = self.note and self.note.cards.path != note.cards.path
+        # When the last remaining topic in a numbered deck gets checked off, jump to the next open deck.
         if (self.note and not switched and self.choices[self.deck_index] and
                 advance(self.note.rows['Topics']) >= 0 and note.rows['Topics'] and
                 advance(note.rows['Topics']) < 0):
@@ -284,6 +313,7 @@ class Study(Gtk.Application):
             if target != self.deck_index:
                 self.picker.set_selected(target)
                 return
+        # Keep selection steady on external edits; advance past newly completed items.
         for name,rows in note.rows.items():
             start = self.active.get(name,0)
             old = self.note.rows[name] if self.note and not (name=='Topics' and switched) else []
@@ -299,6 +329,7 @@ class Study(Gtk.Application):
         self.flipped = False
         self.render()
 
+    # Toggle a checkbox in Markdown and immediately reload the UI.
     def toggle(self,group,i):
         was_done = self.note.rows[group][i]['done']
         try:
@@ -317,6 +348,7 @@ class Study(Gtk.Application):
         self.flipped = False
         self.render()
 
+    # Render one clickable checklist row (checkbox button + ellipsized title button).
     def task(self,group,i,row):
         check = button('☑' if row['done'] else '☐',lambda:self.toggle(group,i),'check',
                        ('Reopen ' if row['done'] else 'Complete ')+row['title'])
@@ -329,6 +361,7 @@ class Study(Gtk.Application):
         styles = 'task'+(' done' if row['done'] else '')+(' selected' if i==self.active[group] else '')
         return box(check,title,gap=5,css=styles)
 
+    # Rebuild the Topics and DSA panels in two balanced scrollable columns.
     def render(self):
         if not self.note:
             return
@@ -362,11 +395,13 @@ class Study(Gtk.Application):
         self.chart.queue_draw()
         self.update_status()
 
+    # Scroll the active row into view once GTK finishes allocating the grid height.
     def reveal(self,scroll,index,length):
         adj = scroll.get_vadjustment()
         adj.set_value(max(0,(index-2)*adj.get_upper()/length))
         return False
 
+    # Featured card for the currently selected DSA problem + "Open in Neovim" action.
     def hero(self,row):
         if not row:
             self.problems.append(label('All caught up  ✓' if self.note.rows['DSA'] else 'Add a problem in Obsidian','green'))
@@ -378,6 +413,7 @@ class Study(Gtk.Application):
         self.problems.append(box(box(label(row['title'],'title',True),details,vertical=True,gap=3),
                                  button('Open in Neovim',lambda:self.edit(row),'primary'),css='hero'))
 
+    # Open (or create) a slugged Python solution file under ~/Work/asura-study-solutions in Neovim.
     def edit(self,row):
         num = row['fields'][0]
         slug = re.sub('[^a-z0-9]+','-',row['title'].lower()).strip('-')[:70] or str(row['line'])
@@ -392,6 +428,7 @@ class Study(Gtk.Application):
         if i >= 0:
             self.flash(self.note.rows['Topics'][i])
 
+    # Render the active topic flashcard (front = question/recall, back = answer).
     def flash(self,row):
         clear(self.card)
         if not row:
@@ -416,6 +453,7 @@ class Study(Gtk.Application):
         self.card.append(box(button('Flip card  ↻',self.flip,'flip'),label('',expand=True),
                              button('Reopen' if row['done'] else 'Mark learned  ✓',lambda:self.toggle('Topics',i),'primary')))
 
+    # Draw a 3-node rounded-pill mental-model diagram via Cairo for the active topic/deck.
     def diagram(self,area,c,w,h,title):
         paths = {
             'Token Bucket Rate Limiter':('Refill','Bucket','Allow / 429'),
@@ -458,6 +496,7 @@ class Study(Gtk.Application):
                 c.rel_line_to(-5,4)
                 c.stroke()
 
+    # Draw today's Study/Gym semicircle arcs and the 7-day comparison bar chart with Cairo.
     def draw(self,area,c,w,h):
         if not self.note:
             return
@@ -468,6 +507,7 @@ class Study(Gtk.Application):
         y = 57
         c.set_line_width(7)
         c.set_line_cap(1)
+        # Top half: dual progress arcs (Study goal 180 min, Gym goal 60 min).
         for i,(name,mins,goal) in enumerate([('Study',study,180),('Gym',workout,60)]):
             start = math.pi+i*math.pi/2+.07
             ink(c,'#38393e')
@@ -487,6 +527,7 @@ class Study(Gtk.Application):
         ink(c,'#c5c3c4')
         c.move_to(w/2-20,52)
         c.show_text('Today')
+        # Bottom half: trailing 7-day paired bar chart scaled to peak minutes (min 60).
         days = [str(self.day-dt.timedelta(days=n)) for n in range(6,-1,-1)]
         peak = max([60]+[s.get(d,0) for d in days for s in (self.note.minutes,self.gym_minutes)])
         c.set_font_size(11)
@@ -508,6 +549,7 @@ class Study(Gtk.Application):
             c.move_to(x-11,h-4)
             c.show_text(dt.date.fromisoformat(d).strftime('%a'))
 
+    # Refresh the bottom status line with current clock and openGym state/plans.
     def update_status(self):
         plans = self.plans.get(str(self.day),[])
         msg = ('Planned  ·  '+', '.join(plans)) if plans else self.gym_status
@@ -519,6 +561,7 @@ class Study(Gtk.Application):
         self.status.set_tooltip_text(self.gym_status)
         self.link.set_sensitive(not self.syncing)
 
+    # Modal dialog to enter or disconnect the private openGym calendar feed URL.
     def connect_gym(self):
         dialog = Gtk.Window(transient_for=self.win,title='openGym',modal=True,resizable=False)
         entry = Gtk.PasswordEntry(placeholder_text='Private calendar URL',show_peek_icon=False)
@@ -540,6 +583,7 @@ class Study(Gtk.Application):
             vertical=True,css='panel',gap=10))
         dialog.present()
 
+    # Fetch openGym workouts on a background thread so network I/O never freezes GTK.
     def sync(self,link=None,clear=False):
         if self.syncing:
             return True
@@ -561,10 +605,12 @@ class Study(Gtk.Application):
                         result = ({},{},'Connect openGym for workouts')
             except Exception:
                 result = (None,None,'openGym sync failed. Check the feed, server and keyring.')
+            # Marshal results back onto the GTK main thread before touching any widgets.
             GLib.idle_add(self.synced,*result)
         threading.Thread(target=worker,daemon=True).start()
         return True
 
+    # Apply sync results on the GTK main loop and redraw the routine chart.
     def synced(self,minutes,plans,status):
         self.syncing = False
         if minutes is not None:
@@ -576,5 +622,6 @@ class Study(Gtk.Application):
 
 
 if __name__ == '__main__':
+    # Default new files/dirs created by this process to owner-only permissions.
     os.umask(0o077)
     Study().run()

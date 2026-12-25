@@ -1,6 +1,11 @@
+/* Base window surface and typography */
 window {background:#131416; color:#f3ede5; font: 13px "Adwaita Sans"; }
+/* Main rounded cards (Topics, Flashcard, DSA, Daily Routine) */
 box.panel {background:#1e2023; border:1px solid #343538; border-radius:16px; padding:12px 14px;}
+/* Highlighted active DSA problem card */
 box.hero {background:#26292e; border:1px solid #383c42; border-radius:11px; padding:8px 10px;}
+
+/* Text hierarchy and status pill badges */
 label.head {color:#b5b5b9; font-size:11px; letter-spacing:0.9px; font-weight:800;}
 label.title {font-weight:800; font-size:16px;}
 label.small {color:#adaeb4; font-size:12px;}
@@ -9,6 +14,8 @@ label.count {color:#f3b292; font-weight:bold; font-size:11px; background:#382d29
 label.green {color:#8cd1a1;}
 label.warm {color:#efa378;}
 label.hard {color:#e48d90;}
+
+/* Buttons: default, primary action (green), flip (blue), timer (warm) */
 button {outline-offset:-2px; border:0; min-height:0; min-width:0; padding:5px 10px; background:#33353a; color:#ebe7e4; border-radius:9px; box-shadow:none; font-size:12px; font-weight:700;}
 button:hover {background:#464950;}
 button.primary {background:#98dcab;color:#10271a;}
@@ -17,6 +24,8 @@ button.primary:hover, button.flip:hover {background:#f1d4bc;}
 button.warm {background:#462f29;color:#ffbc99;}
 button.warm:hover {background:#604238;}
 button.title {padding:2px 1px; background:none; font-size:13px; font-weight:500;}
+
+/* Checklist rows and active / completed states */
 box.task {border:1px solid transparent; border-radius:7px; padding:0 4px; }
 box.task:hover {background:#2a2c30;}
 box.selected {border-color:#e39773; background:#382b28;}
@@ -25,6 +34,8 @@ box.done button.title {color:#8bc59e;}
 button.check {padding:0; background:none;color:#898b90;font-size:15px;}
 button.check:hover {color:#f7b28d;}
 box.done button.check {color:#91d2a3;}
+
+/* Scrollbar, text inputs, and deck picker dropdown */
 scrollbar slider {min-width:3px; background:#77777a;}
 entry {background:#28292c;color:#eae8e4;}
 dropdown button {background:#29282c; color:#f6c3a7;}
