@@ -108,10 +108,14 @@ Item {
       }
       Canvas {
         id: shape
-        anchors.fill: parent
+        // Spare room so side and bottom strokes are not half clipped.
+        readonly property int pad: Math.ceil(Style.spaceReal(1.6))
+        x: -pad
+        width: parent.width + 2 * pad
+        height: parent.height + pad
         opacity: Math.min(1, host.phase * 5)
         readonly property real radius: Math.min(Style.spaceReal(36) * host.phase,
-          Math.max(0, (height - join) / 2), width / 2)
+          Math.max(0, (parent.height - join) / 2), parent.width / 2)
         readonly property real join: host.height - 1
         readonly property color fill: host.bar.contourFill
         readonly property color edge: host.bar.contourEdge
@@ -125,8 +129,9 @@ Item {
         onPaint: {
           const c = getContext("2d")
           c.reset()
-          const w = width
-          const h = height
+          c.translate(shape.pad, 0)
+          const w = width - 2 * shape.pad
+          const h = height - shape.pad
           const r = radius
           function trace() {
             c.moveTo(0, shape.join)
@@ -159,9 +164,9 @@ Item {
         Loader {
           active: host.opened || host.phase > 0
           anchors.horizontalCenter: parent.horizontalCenter
-          y: (parent.height - height*scale)/2
+          y: 0
           transformOrigin: Item.Top
-          scale: host.span / 926 * (.96 + .04 * host.phase)
+          scale: host.span / 926
           sourceComponent: Dashboard { island: host }
         }
       }
