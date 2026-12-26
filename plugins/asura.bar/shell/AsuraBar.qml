@@ -143,8 +143,8 @@ Item {
 
   readonly property var islandLabels: strings
   readonly property var islandMedia: shell ? shell.firstPartyServiceFor("omarchy.media") : null
-  readonly property color contourFill: "#141416"
-  readonly property color contourEdge: "#44423e"
+  readonly property color contourFill: "#0f0f11"
+  readonly property color contourEdge: "transparent"
   readonly property int contourLip: 0
   readonly property bool contoured: position === "top"
 
@@ -2409,7 +2409,7 @@ Item {
         anchors.fill: parent
 
         readonly property bool sculpted: root.contoured && !barWindow.centerBesideRight
-        readonly property real centerSpan: Math.max(Style.space(338), middleCluster.notchContentWidth + Style.space(32))
+        readonly property real centerSpan: Math.max(Style.space(348), middleCluster.notchContentWidth + Style.space(42))
         readonly property real shoulder: (width - centerSpan) / 2
         readonly property real leftEnd: leftCluster.x + leftCluster.width + Style.space(9)
         readonly property real rightStart: rightModules.x - Style.space(8)
@@ -2426,6 +2426,88 @@ Item {
           lip: -Style.spaceReal(1)
         }
 
+        // Click-through rounded outer screen corners matching Hyprland rounding (6 + 2 border, power 3).
+        PanelWindow {
+          screen: barWindow.screen
+          visible: horizRoot.sculpted && barWindow.visible && !barWindow.underFullscreen &&
+            !root.barHidden && !root.sessionLocked && barWindow.margins.top === 0
+          color: "transparent"
+          surfaceFormat.opaque: false
+          anchors.top: true
+          anchors.left: true
+          margins.top: barWindow.thickness - 2
+          implicitWidth: Style.space(10)
+          implicitHeight: Style.space(12)
+          exclusionMode: ExclusionMode.Ignore
+          WlrLayershell.namespace: "asura-corner-left"
+          WlrLayershell.layer: WlrLayer.Top
+          WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+          mask: Region {}
+          Canvas {
+            anchors.fill: parent
+            readonly property color fill: root.contourFill
+            onFillChanged: requestPaint()
+            onVisibleChanged: if (visible) requestPaint()
+            onPaint: {
+              const c = getContext("2d")
+              c.reset()
+              const rx = Style.spaceReal(8)
+              const ry = Style.spaceReal(8)
+              const k = 0.552
+              const y0 = 2
+              c.beginPath()
+              c.moveTo(0, 0)
+              c.lineTo(rx, 0)
+              c.lineTo(rx, y0)
+              c.bezierCurveTo(rx * (1 - k), y0, 0, y0 + ry * (1 - k), 0, y0 + ry)
+              c.closePath()
+              c.fillStyle = fill
+              c.fill()
+            }
+          }
+        }
+
+        PanelWindow {
+          screen: barWindow.screen
+          visible: horizRoot.sculpted && barWindow.visible && !barWindow.underFullscreen &&
+            !root.barHidden && !root.sessionLocked && barWindow.margins.top === 0
+          color: "transparent"
+          surfaceFormat.opaque: false
+          anchors.top: true
+          anchors.right: true
+          margins.top: barWindow.thickness - 2
+          implicitWidth: Style.space(10)
+          implicitHeight: Style.space(12)
+          exclusionMode: ExclusionMode.Ignore
+          WlrLayershell.namespace: "asura-corner-right"
+          WlrLayershell.layer: WlrLayer.Top
+          WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+          mask: Region {}
+          Canvas {
+            anchors.fill: parent
+            readonly property color fill: root.contourFill
+            onFillChanged: requestPaint()
+            onVisibleChanged: if (visible) requestPaint()
+            onPaint: {
+              const c = getContext("2d")
+              c.reset()
+              const w = width
+              const rx = Style.spaceReal(8)
+              const ry = Style.spaceReal(8)
+              const k = 0.552
+              const y0 = 2
+              c.beginPath()
+              c.moveTo(w, 0)
+              c.lineTo(w - rx, 0)
+              c.lineTo(w - rx, y0)
+              c.bezierCurveTo(w - rx * (1 - k), y0, w, y0 + ry * (1 - k), w, y0 + ry)
+              c.closePath()
+              c.fillStyle = fill
+              c.fill()
+            }
+          }
+        }
+
         DashboardNotch {
           id: island
           z: 3
@@ -2439,6 +2521,63 @@ Item {
           anchors.horizontalCenter: parent.horizontalCenter
           width: Math.max(0, restSpan - Style.space(8))
           height: parent.height
+        }
+
+        // Compact circular battery ring tucked beside the notch's left shoulder.
+        NotchBattery {
+          id: notchBatteryRing
+          fontFamily: root.fontFamily
+          fillColor: root.contourFill
+          notchLeft: (horizRoot.width - horizRoot.centerSpan) / 2
+          barHeight: horizRoot.height
+          leftEnd: horizRoot.leftEnd
+          phase: island.phase
+          sculpted: horizRoot.sculpted
+          onActivate: function() {
+            if (!root.summonBarWidget("asura.power") && !root.summonBarWidget("omarchy.power"))
+              root.run("omarchy-menu toggle system")
+          }
+        }
+
+        // Compact circular settings button tucked beside the notch's right shoulder.
+        Rectangle {
+          id: notchSettingsButton
+          readonly property real restRight: (horizRoot.width + horizRoot.centerSpan) / 2
+          readonly property real gapRoom: horizRoot.rightStart - restRight
+          readonly property real edgeOffset: Style.space(21)
+          z: 4
+          width: Style.space(26)
+          height: width
+          radius: width / 2
+          x: restRight + edgeOffset
+          y: Math.max(0, Math.round((horizRoot.height - height) / 2))
+          opacity: Math.max(0, 1 - island.phase * 4)
+          visible: horizRoot.sculpted && gapRoom >= edgeOffset + width + Style.space(36) && opacity > 0
+          enabled: visible && island.phase === 0
+          color: settingsHover.hovered ? "#1e1e22" : root.contourFill
+          border.width: settingsHover.hovered ? 1 : 0
+          border.color: "#4a4a50"
+          scale: settingsTap.pressed ? 0.92 : 1
+
+          Behavior on color { ColorAnimation { duration: Style.duration(120) } }
+          Behavior on scale { NumberAnimation { duration: Style.duration(110); easing.type: Easing.OutCubic } }
+
+          Image {
+            anchors.centerIn: parent
+            width: Style.space(15)
+            height: width
+            source: "settings-gear.svg"
+            sourceSize: Qt.size(Math.round(width * 2), Math.round(height * 2))
+            fillMode: Image.PreserveAspectFit
+            smooth: true
+            mipmap: true
+          }
+
+          Accessible.role: Accessible.Button
+          Accessible.name: "Settings"
+          Accessible.onPressAction: root.run("omarchy-menu toggle setup")
+          HoverHandler { id: settingsHover; cursorShape: Qt.PointingHandCursor }
+          TapHandler { id: settingsTap; onTapped: root.run("omarchy-menu toggle setup") }
         }
 
         WidgetPool { id: horizontalPool }
