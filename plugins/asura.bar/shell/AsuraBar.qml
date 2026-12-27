@@ -396,7 +396,11 @@ Item {
 
   Component {
     id: pluginBarApiComponent
-    PluginBarApi { }
+    PluginBarApi {
+      // KeyboardPanel needs the full strip height on its own output. barSize
+      // is the smaller widget size and would place the card inside the bar.
+      function barSizeFor(screenName) { return root.barSizeFor(screenName) }
+    }
   }
 
   function publicLayoutConfig() {
@@ -2532,10 +2536,17 @@ Item {
           barHeight: horizRoot.height
           leftEnd: horizRoot.leftEnd
           phase: island.phase
-          sculpted: horizRoot.sculpted
+          sculpted: horizRoot.sculpted && powerModules.keys.length > 0
           onActivate: function() {
-            if (!root.summonBarWidget("asura.power") && !root.summonBarWidget("omarchy.power"))
-              root.run("omarchy-menu toggle system")
+            // Use the panel on the clicked screen, even if another has focus.
+            for (const key of powerModules.keys) {
+              const panel = horizontalPool.slots[key]?.activeItem
+              if (!panel || typeof panel.open !== "function") continue
+              if (panel.opened && typeof panel.close === "function") panel.close()
+              else panel.open()
+              return
+            }
+            root.run("omarchy-shell omarchy.power toggle")
           }
         }
 
@@ -2622,7 +2633,10 @@ Item {
             id: appBarChips
             bar: root
             enabled: root.appBarEnabled
-            availableWidth: horizRoot.sculpted ? Math.max(0, horizRoot.shoulder - leftMainPill.width - Style.space(84)) : Math.max(0, (barWindow.centerBesideRight ? sideCenter.x : middleCluster.startX)
+            readonly property real reserve: notchBatteryRing.hasBattery && notchBatteryRing.sculpted
+              ? leftCluster.x + leftCluster.spacing + Style.space(10) + notchBatteryRing.requiredGap
+              : Style.space(84)
+            availableWidth: horizRoot.sculpted ? Math.max(0, horizRoot.shoulder - leftMainPill.width - reserve) : Math.max(0, (barWindow.centerBesideRight ? sideCenter.x : middleCluster.startX)
                             - leftCluster.x - leftMainPill.width - leftCluster.spacing - Style.space(12))
           }
         }
@@ -2669,9 +2683,17 @@ Item {
               anchors.verticalCenter: parent.verticalCenter
             }
             ModuleList {
+              id: powerModules
               keys: root.layoutWidgets.sections.right.filter(function(k) { return root.isLevelKey(k) && root.entryId(root.layoutWidgets.entries[k]) !== "omarchy.audio" })
               region: "right"
-              fixedEdge: "end"
+              // Keep the native popup and shortcuts alive. A hidden ModuleList
+              // unloads its panel, so move its anchor and suppress only the button.
+              parent: notchBatteryRing.fits ? horizRoot : levelRow
+              readonly property bool atNotch: parent === horizRoot
+              fixedEdge: atNotch ? "center" : "end"
+              anchors.horizontalCenter: atNotch ? notchBatteryRing.horizontalCenter : undefined
+              opacity: atNotch ? 0 : 1
+              enabled: !atNotch
               window: barWindow
               pool: horizontalPool
               anchors.verticalCenter: parent.verticalCenter

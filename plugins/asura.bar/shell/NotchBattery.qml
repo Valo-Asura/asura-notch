@@ -18,7 +18,10 @@ Rectangle {
 
   readonly property var device: UPower.displayDevice
   readonly property bool hasBattery: !!(device && device.isPresent)
-  readonly property int percent: hasBattery ? Math.round(Math.max(0, Math.min(1, Number(device.percentage || 0))) * 100) : 0
+  // omarchy-battery-status truncates fractional percentages in the popup.
+  // Guard against floating point values like 28.999999999999996.
+  readonly property real fraction: hasBattery ? Math.max(0, Math.min(1, Number(device.percentage || 0))) : 0
+  readonly property int percent: Math.floor(fraction * 100 + 1e-6)
   // Match asura.power: AC with pending-charge/threshold counts as plugged in/charging.
   readonly property bool charging: hasBattery && !UPower.onBattery && device.state !== UPowerDeviceState.Discharging
   readonly property bool lowBattery: !charging && percent < 30
@@ -27,6 +30,9 @@ Rectangle {
   readonly property color trackColor: charging ? "#636367" : (lowBattery ? "#57211d" : "#593818")
   readonly property real gapRoom: notchLeft - leftEnd
   readonly property real edgeOffset: Style.space(21)
+  readonly property real requiredGap: edgeOffset + width + Style.space(36)
+  // The dashboard fade must not send the power panel back to the right.
+  readonly property bool fits: hasBattery && sculpted && gapRoom >= requiredGap
 
   property bool showBolt: false
   property real shownPercent: percent
@@ -64,7 +70,7 @@ Rectangle {
   y: Math.max(0, Math.round((barHeight - height) / 2))
   color: hoverHandler.hovered ? "#1e1e22" : fillColor
   opacity: Math.max(0, 1 - phase * 4)
-  visible: hasBattery && sculpted && gapRoom >= edgeOffset + width + Style.space(36) && opacity > 0
+  visible: fits && opacity > 0
   enabled: visible && phase === 0
   scale: tapHandler.pressed ? 0.92 : 1
 
