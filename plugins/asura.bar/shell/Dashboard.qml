@@ -28,11 +28,6 @@ Item {
       }
     }
   }
-  RailIcon {
-    x: 12; y: dash.height-63
-    icon: "book-open.svg"; label: "Open Asura Study"; chosen: false
-    onInvoked: dash.island.launch("asura-study")
-  }
   Loader {
     id: page
     x: 78; y: 0; width: 838; height: dash.height-10

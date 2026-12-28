@@ -1,16 +1,16 @@
 # Asura Notch · Beta 5
 
-A hover dashboard for the Omarchy top bar, with a Focus timer and an optional standalone study app.
+A hover dashboard for the Omarchy top bar, with a Focus timer and wallpaper carousel.
 
-[Install](#install-on-omarchy) · [Dashboard](#controls) · [Focus](#focus-and-to-do) · [Study setup](#asura-study) · [Rollback](#updates-and-rollback) · [Maintainer handover](HANDOVER.md)
+[Install](#install-on-omarchy) · [Dashboard](#controls) · [Focus](#focus-and-to-do) · [Rollback](#updates-and-rollback) · [Maintainer handover](HANDOVER.md)
 
 > [!WARNING]
 > **EXTREMELY IN BETA**
 > This custom top bar depends on Omarchy shell internals. Back up your configuration before trying it. A shell update can break the layout, keyboard focus or notification handling.
 
-Hover over the clock for playback, a calendar, notifications and quick controls. Left-click the crowned skull to pin or hide the bar. The stopwatch opens Focus and the book opens Asura Study.
+Hover over the clock for playback, a calendar, notifications and quick controls. Left-click the crowned skull to pin or hide the bar. The stopwatch opens Focus.
 
-**New in Beta 5** — The dashboard rail uses Phosphor Bold icons and smooth shoulders with rounded lower corners. The standalone study window reads Markdown decks, remembers the selected deck and advances after completion. The old control center and its two launch buttons have been removed. Brightness, volume and microphone controls remain available.
+**New in Beta 5** — The dashboard rail uses Phosphor Bold icons and smooth shoulders with rounded lower corners. The old control center and its two launch buttons have been removed. Brightness, volume and microphone controls remain available.
 
 All screenshots use demonstration data. The example artwork, tasks, usage counters and weekly chart are illustrative.
 
@@ -32,7 +32,7 @@ omarchy plugin add https://github.com/Valo-Asura/asura-notch.git --enable
 
 If you need to reposition the bar, run `omarchy bar position top`. For the transparent gaps in the screenshots use `omarchy bar background none`. Check the result with `omarchy-shell asura.bar status`.
 
-The installer discovers one bar named `asura.bar`. The bundled workspace component styles the stock workspace slot. The stock power widget works as is. There is no need to copy widget directories or replace your shell configuration. The Study launcher has an optional setup below.
+The installer discovers one bar named `asura.bar`. The bundled workspace component styles the stock workspace slot. The stock power widget works as is. There is no need to copy widget directories or replace your shell configuration.
 
 **Already using the manual beta?** The installer refuses to overwrite an existing `asura.bar`. Back up your manual copy, switch to the built-in bar with `omarchy plugin disable asura.bar`, then move the old `asura.bar` folder outside the plugins directory. Keep any separate workspace and power plugins your layout still references. Run `omarchy-shell shell rescanPlugins` and use the install command above.
 
@@ -55,7 +55,6 @@ The installer discovers one bar named `asura.bar`. The bundled workspace compone
 | Enter, Backspace and Escape | Open a folder or apply the preview, go up a folder, or return to the dashboard. |
 | Trash button in Notifications | Dismiss live notifications and hide older items in this view. |
 | Timer | Set a timer, select a task or review the archive. |
-| Book | Open the standalone [Asura Study](#asura-study) widget after setup. |
 
 The carousel opens at your current background on first use. Applying a wallpaper saves its path locally in `~/.local/state/omarchy/asura-notch.json`. Browsing or a failed change leaves the last successful selection intact. If the directory disappears, the picker falls back to the theme collection. The picker reads one directory at a time and supports PNG, JPEG, WebP, BMP and AVIF where Qt has a decoder.
 
@@ -73,47 +72,6 @@ Hover over the clock and choose the **timer**. Click the timer face or its gear 
 
 ![Focus timer and sample tasks](screenshots/focus.png)
 
-## Asura Study
-
-The book opens a compact GTK 4 window that stays open when the notch closes. Choose a deck, select a question and flip the card. Mark it learned to record the date in Markdown and advance to the next unfinished card. Completing a numbered deck selects the next unfinished deck. The coding list and study timer are shared across decks.
-
-![Study window with a sample deck, flashcard, coding problems and a simulated weekly chart](screenshots/study.png)
-
-### Set up the optional app
-
-Install GTK 4, Python 3 with PyGObject and Pycairo, and make sure `~/.local/bin` is on your session PATH. On Arch the relevant packages are `gtk4`, `python-gobject` and `python-cairo`. Obsidian is optional for editing Markdown. To use the Obsidian buttons, open the selected folder as a vault in Obsidian first.
-
-Choose an existing vault directory or create a new one. For a plugin installation, run the commands below. For a development checkout, set `repo` to that checkout instead.
-
-```bash
-repo="$HOME/.config/omarchy/plugins/asura.bar"
-vault="$HOME/Documents/Study"
-mkdir -p "$vault"
-bash "$repo/study/setup.sh" "$vault"
-"$HOME/.local/bin/asura-study"
-```
-
-Setup creates a starter note only when missing. It records the vault directory in `~/.config/asura-study/vault` and links the launcher, menu entry and icon to the checkout. It stops if a launcher, entry or icon already exists. If you move the checkout, update those links. Back up your Markdown before testing.
-
-| Inside the vault | What belongs there |
-| --- | --- |
-| `projects/asura-study.md` | Original topics, the DSA problem list and timed sessions. Keep the headings from the [starter file](study/examples/asura-study.md). |
-| `projects/python-fullstack/01-web-basics.md` | An optional [example deck](study/examples/01-web-basics.md). Copy it here, then add more files named like `02-networks.md`. Reopen the widget to discover new decks. |
-
-Keep one task per line under `## Topics`. Separate the title, question and answer using a middle dot with a space on each side.
-
-```markdown
-- [ ] Queue · Which item is served first? · The oldest item in a FIFO queue.
-```
-
-The DSA list accepts a title, problem number, difficulty and technique. **Open in Neovim** opens a Python file under `~/Work/asura-study-solutions`. **Start study** counts whole minutes until you stop or close the window. The seven-day chart uses reference goals of 180 minutes of study and 60 minutes of exercise. Focus has its own task list and countdown.
-
-### Optional openGym calendar
-
-If you already use [openGym](https://github.com/DuarteSantos8/openGym/blob/main/docs/MOBILE.md), enable finished workouts under **Settings → Integrations → Calendar feed**. Enter the private [calendar URL](https://github.com/DuarteSantos8/openGym/blob/main/docs/CALENDAR.md) directly into the widget. Install `libsecret` for `secret-tool` and use an unlocked desktop keyring. Use HTTPS for remote servers. HTTP is accepted on loopback.
-
-The widget reads the feed every five minutes while open, keeps workout summaries in memory and stores the link in the keyring. **Disconnect** removes the stored link. The plugin does not install a server or open a network port.
-
 ## Wallpaper and system panels
 
 ![Compact wallpaper carousel with five overlapping previews](screenshots/wallpapers.png)
@@ -127,10 +85,10 @@ Install btop for the monitor shortcut and CLIamp for the music shortcut. Nerd Fo
 ## Inspiration and credits
 
 - [Ambxst by Axenide](https://github.com/Axenide/Ambxst) inspired the expanding dashboard, its side tabs, the Phosphor Bold rail icons and the system monitor.
-- [Phosphor Icons](https://phosphoricons.com/) provides the palette, heartbeat, timer and open-book rail icons under the MIT license. See the [license](licenses/phosphor.txt).
+- [Phosphor Icons](https://phosphoricons.com/) provides the palette, heartbeat and timer rail icons under the MIT license. See the [license](licenses/phosphor.txt).
 - [Omarchy](https://github.com/basecamp/omarchy) provides the shell, bar and widgets that Asura extends. See the [Omarchy license](licenses/omarchy.txt).
 - The crowned skull integrates edge behavior adapted from [Dock-style Bar Auto-hide by arielhernandezmusa](https://github.com/arielhernandezmusa/omarchy-bar-autohide). See its [license](licenses/auto-hide.txt).
-- The flame and study line icons were drawn for Asura from visual references. The notification panel backdrop graphic (`storm.png`) is original minimal vector artwork created for Asura Notch.
+- The flame line icon was drawn for Asura from visual references. The notification panel backdrop graphic (`storm.png`) is original minimal vector artwork created for Asura Notch.
 
 ## License
 
